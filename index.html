@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kunga Cake (Paty de Mosquito)</title>
+    <script>
+        alert('Bienvenido al goty de las paginas web');
+    </script>
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
     <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -20,96 +26,163 @@
         </div>
 
         <div class="redes">
-            <img id="face" src="imagenes/face.png" alt="Facebook">
-            <img id="inst" src="imagenes/Instagram.jfif" alt="Instagram">
-            <img id="you" src="imagenes/you.png" alt="YouTube">
+            <button class="enlace-social facebook-alert" id="face" type="button" aria-label="Facebook">
+                <img src="imagenes/face.png" alt="">
+            </button>
+            <a
+                class="enlace-social"
+                id="inst"
+                href="https://envoy462.itch.io/plant-plants-trees"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Plant Plants Trees de Envoy462 en itch.io">
+                <img src="imagenes/Instagram.jfif" alt="">
+            </a>
+            <a
+                class="enlace-social"
+                id="you"
+                href="https://www.youtube.com/@Naoxy00/shorts"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Canal de YouTube de Naoxy00">
+                <img src="imagenes/you.png" alt="">
+            </a>
         </div>
     </header>
 
     <!-- Único agregado al maquetado original: navegación principal. -->
     <nav class="nav-principal" aria-label="Navegación principal">
         <div class="botones">
+            <a href="#header">Inicio</a>
+            <a href="#ingredientes">Ingredientes</a>
+            <a href="#preparacion">Preparación</a>
+            <a href="#origen">Origen</a>
+            <a href="#galeria">Galería y audio</a>
             <a href="contactos.html" target="_blank" rel="noopener noreferrer">
-                Contactos
+                Contacto
             </a>
-            <a href="#footer">Footer</a>
+            <input id="modo-oscuro" class="control-modo" type="checkbox">
+            <label class="boton-modo" for="modo-oscuro">
+                <span class="texto-claro">Activar modo inclusivo</span>
+                <span class="texto-oscuro">Desactivar modo inclusivo</span>
+            </label>
         </div>
+        <p class="nav-subtitulo">Una receta curiosa del lago Victoria</p>
     </nav>
 
     <main class="contenedor-principal">
-        <div class="grilla-receta">
-            <section class="tarjeta">
-                <h2>Ingredientes</h2>
-                <ul>
-                    <li>
-                        <strong>Nubes masivas</strong> de millones de mosquitos
-                        (y a veces moscas) que se juntan durante la temporada
-                        de lluvias cerca del lago Victoria
-                    </li>
-                    <li>
-                        <strong>Sartenes u objetos planos</strong> para la captura
-                    </li>
-                    <li><strong>Aceite o agua</strong> para untar</li>
-                    <li>Aceite extra para freír</li>
-                </ul>
-            </section>
+        <div class="row g-4 grilla-receta">
+            <div class="col-md-4">
+                <section id="ingredientes" class="card recipe-card h-100">
+                    <div class="card-body">
+                        <h2 class="card-title">Ingredientes</h2>
+                        <ul>
+                            <li>
+                                <strong>Nubes masivas</strong> de millones de mosquitos
+                                (y a veces moscas) que se juntan durante la temporada
+                                de lluvias cerca del lago Victoria
+                            </li>
+                            <li>
+                                <strong>Sartenes u objetos planos</strong> para la captura
+                            </li>
+                            <li><strong>Aceite o agua</strong> para untar</li>
+                            <li>Aceite extra para freír</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
 
-            <section class="tarjeta">
-                <h2>Pasos de preparación</h2>
-                <ol>
-                    <li>
-                        <strong>Preparar las herramientas:</strong>
-                        Unte las sartenes u objetos planos con aceite o agua
-                        para crear una superficie adherente. Esto servirá
-                        para atrapar a los insectos en masa de manera eficiente.
-                    </li>
-                    <li>
-                        <strong>Integrar el relleno:</strong>
-                        Pase las sartenes rápidamente por el aire en medio
-                        de las nubes masivas de mosquitos. Reúna todos los
-                        insectos capturados en un recipiente grande.
-                    </li>
-                    <li>
-                        <strong>Cocinar la base:</strong>
-                        Comprima y apelmaze con fuerza los cientos de miles
-                        de mosquitos hasta formar una pasta o masa compacta
-                        de color negro. Moldee la mezcla con las manos
-                        formando un círculo grueso (en forma de disco
-                        o hamburguesa).
-                    </li>
-                    <li>
-                        <strong>Añadir a la cocción:</strong>
-                        Calienta una sartén con aceite o una piedra grande
-                        a fuego medio. Coloque el paty de mosquito sobre
-                        la superficie caliente.
-                    </li>
-                    <li>
-                        <strong>Dar la vuelta:</strong>
-                        Fría el disco por ambos lados durante unos minutos,
-                        asegurándose de que la masa quede bien cocida y
-                        compacta. Si lo prefiere, puede secarlo al sol en
-                        su lugar para consumirlo más tarde.
-                    </li>
-                    <li>
-                        <strong>Decorar y servir:</strong>
-                        Pásalo a un plato o añádelo desmenuzado como
-                        espesante proteico en sopas y guisos. Se dice que
-                        su sabor recuerda vagamente al caviar.
-                        ¡Se sirve inmediatamente!
-                    </li>
-                </ol>
-            </section>
+            <div class="col-md-8">
+                <section id="preparacion" class="card recipe-card h-100">
+                    <div class="card-body">
+                        <h2 class="card-title">Pasos de preparación</h2>
+                        <ol>
+                            <li>
+                                <strong>Preparar las herramientas:</strong>
+                                Unte las sartenes u objetos planos con aceite o agua
+                                para crear una superficie adherente. Esto servirá
+                                para atrapar a los insectos en masa de manera eficiente.
+                            </li>
+                            <li>
+                                <strong>Integrar el relleno:</strong>
+                                Pase las sartenes rápidamente por el aire en medio
+                                de las nubes masivas de mosquitos. Reúna todos los
+                                insectos capturados en un recipiente grande.
+                            </li>
+                            <li>
+                                <strong>Cocinar la base:</strong>
+                                Comprima y apelmaze con fuerza los cientos de miles
+                                de mosquitos hasta formar una pasta o masa compacta
+                                de color negro. Moldee la mezcla con las manos
+                                formando un círculo grueso (en forma de disco
+                                o hamburguesa).
+                            </li>
+                            <li>
+                                <strong>Añadir a la cocción:</strong>
+                                Calienta una sartén con aceite o una piedra grande
+                                a fuego medio. Coloque el paty de mosquito sobre
+                                la superficie caliente.
+                            </li>
+                            <li>
+                                <strong>Dar la vuelta:</strong>
+                                Fría el disco por ambos lados durante unos minutos,
+                                asegurándose de que la masa quede bien cocida y
+                                compacta. Si lo prefiere, puede secarlo al sol en
+                                su lugar para consumirlo más tarde.
+                            </li>
+                            <li>
+                                <strong>Decorar y servir:</strong>
+                                Pásalo a un plato o añádelo desmenuzado como
+                                espesante proteico en sopas y guisos. Se dice que
+                                su sabor recuerda vagamente al caviar.
+                                ¡Se sirve inmediatamente!
+                            </li>
+                        </ol>
+                    </div>
+                </section>
+            </div>
         </div>
 
-        <section class="tarjeta multimedia">
+        <section id="origen" class="tarjeta origen">
+            <h2>Origen del Kunga Cake</h2>
+            <p>
+                El kunga (también llamado kungu) es una preparación tradicional
+                de la región de los Grandes Lagos de África, asociada especialmente
+                con comunidades cercanas al lago Malawi. No se conoce una fecha ni
+                una persona inventora: se trata de una práctica local para aprovechar
+                los grandes enjambres estacionales.
+            </p>
+            <p>
+                Los insectos se recolectan y se comprimen en tortas que luego se
+                cocinan o se secan. Aunque a menudo se lo llama «paty de mosquito»,
+                algunas fuentes describen el kunga tradicional como hecho con moscas
+                de lago del género <em>Chaoborus</em>, que no son mosquitos.
+            </p>
+            <p class="fuentes">
+                <strong>Fuentes:</strong>
+                <a
+                    href="https://news.agrofy.com.ar/noticia/208569/se-pueden-hacer-hamburguesas-mosquito"
+                    target="_blank"
+                    rel="noopener noreferrer">Agrofy</a>
+                y
+                <a
+                    href="https://es.wikipedia.org/wiki/Kunga"
+                    target="_blank"
+                    rel="noopener noreferrer">información sobre Kunga Cake</a>.
+            </p>
+        </section>
+
+        <section id="galeria" class="tarjeta multimedia">
             <h2>Galería y Audio</h2>
             <div class="caja-foto-audio">
                 <img src="imagenes/images.jfif" alt="Kunga Cake, paty de mosquito">
-                <audio src="imagenes/sonido.mp3" controls>
+                <audio controls preload="metadata">
+                    <source src="imagenes/sonido.mp3" type="audio/mpeg">
                     Tu navegador no admite la reproducción de audio.
                 </audio>
             </div>
         </section>
+
     </main>
 
     <footer id="footer" class="pie-pagina">
@@ -152,10 +225,29 @@
             </nav>
 
             <div class="redes2">
-                <img src="imagenes/face.png" alt="Facebook">
-                <img src="imagenes/Instagram.jfif" alt="Instagram">
-                <img src="imagenes/you.png" alt="YouTube">
+                <button class="enlace-social facebook-alert" type="button" aria-label="Facebook">
+                    <img src="imagenes/face.png" alt="">
+                </button>
+                <a
+                    class="enlace-social"
+                    href="https://envoy462.itch.io/plant-plants-trees"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Plant Plants Trees de Envoy462 en itch.io">
+                    <img src="imagenes/Instagram.jfif" alt="">
+                </a>
+                <a
+                    class="enlace-social"
+                    href="https://www.youtube.com/@Naoxy00/shorts"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Canal de YouTube de Naoxy00">
+                    <img src="imagenes/you.png" alt="">
+                </a>
             </div>
+            <button id="boton-datos-creador" class="boton-datos-creador" type="button">
+                Datos del creador
+            </button>
         </div>
 
         <a href="#header">
@@ -163,29 +255,15 @@
         </a>
     </footer>
 
-    <script>
-        const audio = document.querySelector('audio');
-
-        audio.addEventListener('play', () => {
-            document.body.classList.add('terremoto-activo');
-
-            const elementos = document.querySelectorAll(
-                '.encabezado, .tarjeta, .pie-pagina'
-            );
-
-            elementos.forEach(elemento => {
-                elemento.style.transition =
-                    'transform 2s ease-in, opacity 2s';
-            });
-
-            setTimeout(() => {
-                document.body.classList.remove('terremoto-activo');
-                elementos.forEach(elemento => {
-                    elemento.classList.add('caido');
-                });
-            }, 2000);
-        });
-    </script>
-
+    <a
+        class="sprite-acceso-juego"
+        href="juego.html"
+        aria-label="Abrir el minijuego Carrera del Bosque"
+        title="Jugar a Carrera del Bosque">
+        <img src="imagenes/personaje-quieto.png" alt="">
+    </a>
+    <div class="transicion-iris" aria-hidden="true"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/script.js"></script>
 </body>
 </html>

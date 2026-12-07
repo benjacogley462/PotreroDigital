@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#183d32">
+    <title>Carrera del Bosque</title>
+    <link rel="stylesheet" href="juego.css">
+</head>
+<body class="juego-body">
+    <div class="juego-app">
+        <header class="juego-topbar">
+            <a class="volver-inicio" href="index.html">
+                <span aria-hidden="true">&larr;</span>
+                Volver a Kunga Cake
+            </a>
+            <div class="marca-juego">
+                <img src="imagenes/personaje-quieto.png" alt="">
+                <span>Una aventura de Plant Plants Trees</span>
+            </div>
+        </header>
+
+        <main class="juego-main">
+            <section class="juego-presentacion">
+                <div>
+                    <p class="etiqueta-juego">MINIJUEGO ORIGINAL</p>
+                    <h1>Carrera del Bosque</h1>
+                    <p>
+                        Corre por el sendero, salta los árboles y trata de llegar
+                        cada vez más lejos.
+                    </p>
+                </div>
+                <div class="insignia-juego" aria-hidden="true">
+                    <span>ESPACIO</span>
+                    <span class="tecla-flecha">&uarr;</span>
+                    <span>PARA SALTAR</span>
+                </div>
+            </section>
+
+            <section class="panel-juego" aria-label="Juego Carrera del Bosque">
+                <div class="marcador">
+                    <div class="dato-marcador">
+                        <span>Distancia</span>
+                        <strong id="marcador-distancia">00000</strong>
+                    </div>
+                    <div class="dato-marcador record">
+                        <span>Mejor marca</span>
+                        <strong id="marcador-record">00000</strong>
+                    </div>
+                    <div class="estado-partida" id="estado-partida">LISTO PARA CORRER</div>
+                </div>
+
+                <div class="zona-juego">
+                    <canvas
+                        id="lienzo-juego"
+                        width="960"
+                        height="360"
+                        tabindex="0"
+                        aria-label="Juego en el que el personaje salta árboles">
+                        Tu navegador no puede mostrar este juego.
+                    </canvas>
+
+                    <div class="capa-juego" id="capa-juego">
+                        <div class="tarjeta-mensaje">
+                            <p class="etiqueta-juego" id="mensaje-etiqueta">AVENTURA DE PIXELES</p>
+                            <h2 id="mensaje-titulo">¿Listo para correr?</h2>
+                            <p id="mensaje-descripcion">
+                                Salta los árboles y no pierdas el ritmo. Cada carrera
+                                aumenta un poco la velocidad.
+                            </p>
+                            <button class="boton-principal" id="boton-accion" type="button">
+                                Empezar carrera
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controles-juego">
+                    <button class="boton-secundario" id="boton-pausa" type="button" disabled>
+                        Pausar
+                    </button>
+                    <button
+                        class="boton-saltar"
+                        id="boton-saltar"
+                        type="button"
+                        aria-keyshortcuts="Space ArrowUp"
+                        disabled>
+                        Saltar <span aria-hidden="true">&uarr;</span>
+                    </button>
+                    <button class="boton-secundario" id="boton-reiniciar" type="button">
+                        Reiniciar
+                    </button>
+                    <button
+                        class="boton-secundario"
+                        id="boton-audio"
+                        type="button"
+                        aria-pressed="true">
+                        Sonido: activado
+                    </button>
+                </div>
+            </section>
+
+            <section class="instrucciones-juego" aria-label="Cómo jugar">
+                <div>
+                    <span class="icono-instruccion" aria-hidden="true">1</span>
+                    <p><strong>Salta</strong> con espacio, flecha arriba o el botón.</p>
+                </div>
+                <div>
+                    <span class="icono-instruccion" aria-hidden="true">2</span>
+                    <p><strong>Esquiva</strong> los árboles del sendero.</p>
+                </div>
+                <div>
+                    <span class="icono-instruccion" aria-hidden="true">3</span>
+                    <p><strong>Mejora</strong> tu marca en cada intento.</p>
+                </div>
+            </section>
+
+            <p class="ayuda-teclado" id="anuncio-juego" aria-live="polite">
+                Usa espacio o flecha arriba para saltar. Pulsa Escape para pausar.
+            </p>
+        </main>
+    </div>
+
+    <script src="js/juego.js"></script>
+</body>
+</html>

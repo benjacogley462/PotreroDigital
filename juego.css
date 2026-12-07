@@ -1,0 +1,465 @@
+:root {
+    color-scheme: light;
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    color: #20362e;
+    background: #e9f1dc;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background:
+        linear-gradient(rgba(69, 107, 73, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(69, 107, 73, 0.045) 1px, transparent 1px),
+        linear-gradient(160deg, #eaf3dd, #f8f2dd 58%, #e3eedb);
+    background-size: 16px 16px, 16px 16px, auto;
+}
+
+button,
+a {
+    font: inherit;
+}
+
+.juego-app {
+    width: min(1120px, calc(100% - 36px));
+    margin: 0 auto;
+    padding: 22px 0 42px;
+}
+
+.juego-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 32px;
+}
+
+.volver-inicio {
+    color: #315746;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.volver-inicio span {
+    display: inline-grid;
+    width: 32px;
+    height: 32px;
+    margin-right: 6px;
+    place-items: center;
+    border: 1px solid #b5c9a1;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.68);
+}
+
+.volver-inicio:hover {
+    color: #172f25;
+}
+
+.marca-juego {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #587362;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.marca-juego img {
+    width: 48px;
+    height: 48px;
+    border: 3px solid #d5b568;
+    border-radius: 4px;
+    background: #f5f0d8;
+    image-rendering: pixelated;
+    object-fit: contain;
+}
+
+.juego-main {
+    display: grid;
+    gap: 22px;
+}
+
+.juego-presentacion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+}
+
+.etiqueta-juego {
+    margin: 0 0 6px;
+    color: #778a4c;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+}
+
+.juego-presentacion h1 {
+    margin: 0;
+    color: #244b3a;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    letter-spacing: -0.06em;
+    line-height: 1.05;
+    text-shadow: 3px 3px 0 #d7e4c5;
+}
+
+.juego-presentacion > div:first-child > p:last-child {
+    max-width: 620px;
+    margin: 12px 0 0;
+    color: #52665a;
+    font-size: 1.05rem;
+}
+
+.insignia-juego {
+    display: grid;
+    min-width: 104px;
+    padding: 12px;
+    justify-items: center;
+    gap: 2px;
+    border: 2px solid #d6c98d;
+    border-radius: 5px;
+    background: rgba(255, 250, 229, 0.82);
+    box-shadow: 3px 3px 0 #b5c391;
+    color: #697747;
+    font-size: 0.63rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.tecla-flecha {
+    color: #315746;
+    font-size: 1.5rem;
+    line-height: 1.1;
+}
+
+.panel-juego {
+    overflow: hidden;
+    border: 4px solid #536e4d;
+    border-radius: 8px;
+    background: #fffdf6;
+    box-shadow: 0 6px 0 #b7c893, 0 16px 30px rgba(43, 69, 49, 0.16);
+}
+
+.marcador {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    padding: 16px 22px;
+    border-bottom: 4px solid #607c53;
+    background: #294b39;
+}
+
+.dato-marcador {
+    display: grid;
+    gap: 2px;
+}
+
+.dato-marcador span {
+    color: #d3dfc5;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.dato-marcador strong {
+    color: #fff4d5;
+    font-family: Consolas, monospace;
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dato-marcador.record strong {
+    color: #f3cb73;
+}
+
+.estado-partida {
+    margin-left: auto;
+    padding: 7px 10px;
+    border: 2px solid #b5c992;
+    border-radius: 4px;
+    background: #e3edcc;
+    color: #38593d;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.zona-juego {
+    position: relative;
+    overflow: hidden;
+    background: #b8e3cc;
+}
+
+#lienzo-juego {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 3;
+    image-rendering: pixelated;
+    outline: none;
+}
+
+#lienzo-juego:focus-visible {
+    box-shadow: inset 0 0 0 4px #dcae4e;
+}
+
+.capa-juego {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    padding: 20px;
+    place-items: center;
+    background: rgba(20, 45, 34, 0.38);
+}
+
+.capa-juego[hidden] {
+    display: none;
+}
+
+.tarjeta-mensaje {
+    width: min(430px, 100%);
+    padding: 24px;
+    border: 3px solid #55704c;
+    border-radius: 5px;
+    background: rgba(255, 253, 244, 0.96);
+    box-shadow: 5px 5px 0 rgba(21, 43, 31, 0.35);
+    text-align: center;
+}
+
+.tarjeta-mensaje h2 {
+    margin: 4px 0 8px;
+    color: #244b3a;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: clamp(1.3rem, 4vw, 1.8rem);
+}
+
+.tarjeta-mensaje > p:not(.etiqueta-juego) {
+    margin: 0 0 17px;
+    color: #53665a;
+    line-height: 1.5;
+}
+
+.boton-principal,
+.boton-secundario,
+.boton-saltar {
+    min-height: 46px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 4px;
+    font-weight: 800;
+    font-family: Consolas, "Courier New", monospace;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.boton-principal,
+.boton-saltar {
+    background: #316a4b;
+    color: #fffdf4;
+    box-shadow: 0 4px 0 #234c36;
+}
+
+.boton-principal:hover,
+.boton-saltar:hover:not(:disabled) {
+    background: #255a3d;
+    transform: translateY(-2px);
+}
+
+.boton-secundario {
+    border: 1px solid #cbd8bf;
+    background: #f3f6eb;
+    color: #385b46;
+}
+
+.boton-secundario:hover:not(:disabled) {
+    background: #e5eddc;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #c79439;
+    outline-offset: 3px;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
+.controles-juego {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    border-top: 1px solid #e4e9d8;
+}
+
+.boton-saltar {
+    min-width: 150px;
+}
+
+.boton-saltar span {
+    padding-left: 5px;
+    font-size: 1.2rem;
+}
+
+.instrucciones-juego {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.instrucciones-juego > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 2px solid rgba(143, 166, 120, 0.62);
+    border-radius: 6px;
+    background: rgba(255, 253, 246, 0.76);
+    box-shadow: 3px 3px 0 rgba(143, 166, 120, 0.3);
+}
+
+.instrucciones-juego p {
+    margin: 0;
+    color: #53665a;
+    font-size: 0.9rem;
+}
+
+.instrucciones-juego strong {
+    color: #244b3a;
+}
+
+.icono-instruccion {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border: 2px solid #91ad71;
+    border-radius: 4px;
+    background: #e3edd8;
+    color: #416246;
+    font-weight: 900;
+}
+
+.ayuda-teclado {
+    margin: -4px 0 0;
+    color: #738174;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    .juego-app {
+        width: min(100% - 24px, 600px);
+        padding-top: 12px;
+    }
+
+    .juego-topbar {
+        margin-bottom: 22px;
+    }
+
+    .marca-juego span {
+        display: none;
+    }
+
+    .juego-presentacion {
+        align-items: flex-start;
+    }
+
+    .insignia-juego {
+        display: none;
+    }
+
+    .marcador {
+        gap: 14px;
+        padding: 12px;
+    }
+
+    .dato-marcador strong {
+        font-size: 1rem;
+    }
+
+    .estado-partida {
+        max-width: 112px;
+        font-size: 0.58rem;
+        text-align: center;
+    }
+
+    .capa-juego {
+        padding: 10px;
+    }
+
+    .tarjeta-mensaje {
+        padding: 14px;
+    }
+
+    .tarjeta-mensaje > p:not(.etiqueta-juego) {
+        margin-bottom: 10px;
+        font-size: 0.82rem;
+    }
+
+    .boton-principal {
+        min-height: 40px;
+        padding: 8px 14px;
+    }
+
+    .controles-juego {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 8px;
+    }
+
+    .boton-saltar {
+        min-width: 120px;
+    }
+
+    .boton-principal,
+    .boton-secundario,
+    .boton-saltar {
+        min-height: 42px;
+        padding: 8px 12px;
+        font-size: 0.88rem;
+    }
+
+    .instrucciones-juego {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 420px) {
+    .volver-inicio {
+        font-size: 0.83rem;
+    }
+
+    .dato-marcador span {
+        font-size: 0.58rem;
+    }
+
+    .estado-partida {
+        max-width: 85px;
+        padding: 6px;
+        letter-spacing: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}
