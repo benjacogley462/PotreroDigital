@@ -27,7 +27,10 @@
                     <h1>Carrera del Bosque</h1>
                     <p>
                         Corre por el sendero, salta los árboles y trata de llegar
-                        cada vez más lejos.
+                        cada vez más lejos. La velocidad y la frecuencia de los
+                        obstáculos aumentan con la distancia. Cada 500 puntos extra
+                        por romper árboles navideños, Papá Noel trae una noche de
+                        regalos por un minuto.
                     </p>
                 </div>
                 <div class="insignia-juego" aria-hidden="true">
@@ -40,7 +43,7 @@
             <section class="panel-juego" aria-label="Juego Carrera del Bosque">
                 <div class="marcador">
                     <div class="dato-marcador">
-                        <span>Distancia</span>
+                        <span>Puntaje</span>
                         <strong id="marcador-distancia">00000</strong>
                     </div>
                     <div class="dato-marcador record">
@@ -56,7 +59,7 @@
                         width="960"
                         height="360"
                         tabindex="0"
-                        aria-label="Juego en el que el personaje salta árboles">
+                        aria-label="Juego en el que el personaje salta árboles y destruye los navideños">
                         Tu navegador no puede mostrar este juego.
                     </canvas>
 
@@ -65,8 +68,9 @@
                             <p class="etiqueta-juego" id="mensaje-etiqueta">AVENTURA DE PIXELES</p>
                             <h2 id="mensaje-titulo">¿Listo para correr?</h2>
                             <p id="mensaje-descripcion">
-                                Salta los árboles y no pierdas el ritmo. Cada carrera
-                                aumenta un poco la velocidad.
+                                Rompe árboles navideños mientras saltas para sumar 50 puntos.
+                                Cada 500 puntos extra, Papá Noel trae una noche de regalos
+                                durante un minuto.
                             </p>
                             <button class="boton-principal" id="boton-accion" type="button">
                                 Empezar carrera
@@ -107,7 +111,7 @@
                 </div>
                 <div>
                     <span class="icono-instruccion" aria-hidden="true">2</span>
-                    <p><strong>Esquiva</strong> los árboles del sendero.</p>
+                    <p><strong>Esquiva</strong> los árboles normales; rompe los navideños al saltar.</p>
                 </div>
                 <div>
                     <span class="icono-instruccion" aria-hidden="true">3</span>
@@ -121,6 +125,14 @@
         </main>
     </div>
 
+    <audio
+        id="audio-risa-pesadilla"
+        loop
+        preload="auto"
+        hidden
+        aria-hidden="true">
+        <source src="imagenes/risa-diabolica.mp3" type="audio/mpeg">
+    </audio>
     <script src="js/juego.js"></script>
 </body>
 </html>

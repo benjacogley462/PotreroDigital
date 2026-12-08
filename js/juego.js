@@ -24,6 +24,7 @@ const botonSaltar = document.querySelector('#boton-saltar');
 const botonReiniciar = document.querySelector('#boton-reiniciar');
 const botonAudio = document.querySelector('#boton-audio');
 const anuncioJuego = document.querySelector('#anuncio-juego');
+const audioRisaPesadilla = document.querySelector('#audio-risa-pesadilla');
 const ConstructorAudio = window.AudioContext || window.webkitAudioContext;
 
 if (!contexto) {
@@ -41,21 +42,44 @@ const personaje = {
 
 let estado = 'listo';
 let distancia = 0;
+let puntosExtra = 0;
 let record = leerRecord();
 let velocidad = 300;
 let tiempoTranscurrido = 0;
-let tiempoHastaArbol = 1.25;
+let tiempoHastaObstaculo = 1.25;
 let desplazamiento = 0;
 let ultimoFotograma = 0;
 let tiempoAnimacion = 0;
-let arboles = [];
+let obstaculos = [];
 let particulas = [];
+let escenario = 'dia';
+let tiempoEscenario = 0;
+let tiempoFaseSanta = 0;
+let faseSanta = 'oculto';
+let papaNoelX = -96;
+let papaNoelY = 28;
+let escalaPapaNoel = 1;
+let proximoUmbralEtapa = 500;
 let contextoAudio = null;
 let gananciaAudio = null;
 let audioActivado = Boolean(ConstructorAudio);
 let temporizadorMusica = null;
 let temporizadorInicioMusica = null;
 let pasoMusica = 0;
+
+const duracionTransicionEscenario = 3;
+const duracionEtapaNoche = 60;
+const duracionEntradaPapaNoel = 3.6;
+const anchoPapaNoel = 76;
+const altoPapaNoel = 88;
+const estrellasNoche = [
+    { x: 54, y: 42, tamano: 3 }, { x: 168, y: 78, tamano: 2 },
+    { x: 276, y: 38, tamano: 3 }, { x: 403, y: 93, tamano: 2 },
+    { x: 532, y: 52, tamano: 2 }, { x: 650, y: 85, tamano: 3 },
+    { x: 789, y: 36, tamano: 2 }, { x: 902, y: 97, tamano: 3 },
+    { x: 102, y: 139, tamano: 2 }, { x: 335, y: 132, tamano: 3 },
+    { x: 578, y: 147, tamano: 2 }, { x: 846, y: 129, tamano: 2 }
+];
 
 const notasMusica = [
     523.25, 659.25, 783.99, null,
@@ -70,6 +94,12 @@ const notasBajo = [
     196, null, null, null,
     174.61, null, null, null
 ];
+
+if (audioRisaPesadilla) {
+    audioRisaPesadilla.loop = true;
+    audioRisaPesadilla.preload = 'auto';
+    audioRisaPesadilla.volume = 0.68;
+}
 
 marcadorRecord.textContent = formatearPuntaje(record);
 
@@ -100,6 +130,34 @@ function formatearPuntaje(valor) {
     return String(Math.floor(valor)).padStart(5, '0');
 }
 
+function puntajeActual() {
+    return distancia + puntosExtra;
+}
+
+function detenerRisaPesadilla() {
+    if (!audioRisaPesadilla) {
+        return;
+    }
+
+    audioRisaPesadilla.pause();
+    audioRisaPesadilla.currentTime = 0;
+}
+
+function reproducirRisaPesadilla() {
+    if (
+        !audioRisaPesadilla
+        || !audioActivado
+        || !audioRisaPesadilla.paused
+    ) {
+        return;
+    }
+
+    const reproduccion = audioRisaPesadilla.play();
+    if (reproduccion) {
+        reproduccion.catch(mostrarErrorAudio);
+    }
+}
+
 function detenerMusica() {
     if (temporizadorMusica !== null) {
         window.clearTimeout(temporizadorMusica);
@@ -111,6 +169,7 @@ function detenerMusica() {
         temporizadorInicioMusica = null;
     }
 
+    detenerRisaPesadilla();
     pasoMusica = 0;
 }
 
@@ -188,9 +247,49 @@ function efectoAterrizaje() {
 }
 
 function efectoChoque() {
+    if (!contextoAudio || !audioActivado) {
+        return;
+    }
+
     const ahora = contextoAudio.currentTime;
     tocarTono(270, 0.24, 'sawtooth', 0.1, ahora, 65);
     tocarTono(145, 0.16, 'triangle', 0.06, ahora, 75);
+}
+
+function efectoArbolNavideno() {
+    if (!contextoAudio || !audioActivado) {
+        return;
+    }
+
+    const ahora = contextoAudio.currentTime;
+    tocarTono(880, 0.08, 'square', 0.08, ahora);
+    tocarTono(1174.66, 0.13, 'square', 0.08, ahora + 0.07);
+}
+
+function efectoTransicionPesadilla() {
+    if (!contextoAudio || !audioActivado) {
+        return;
+    }
+
+    const ahora = contextoAudio.currentTime;
+    tocarTono(146.83, 2.6, 'sawtooth', 0.085, ahora, 49);
+    tocarTono(155.56, 2.3, 'triangle', 0.06, ahora + 0.08, 58.27);
+    tocarTono(55, 2.5, 'sine', 0.12, ahora + 0.18, 38.89);
+    tocarTono(520, 1.8, 'sawtooth', 0.035, ahora + 0.22, 175);
+    tocarTono(554, 1.6, 'triangle', 0.025, ahora + 0.3, 164);
+    tocarTono(62, 0.16, 'sine', 0.12, ahora + 0.55, 44);
+    tocarTono(62, 0.16, 'sine', 0.12, ahora + 0.76, 44);
+
+    [920, 680, 1040, 760].forEach((frecuencia, indice) => {
+        tocarTono(
+            frecuencia,
+            0.055,
+            'square',
+            0.035,
+            ahora + 0.12 + indice * 0.18,
+            frecuencia * 0.58
+        );
+    });
 }
 
 function iniciarMusica() {
@@ -211,18 +310,34 @@ function iniciarMusica() {
         }
 
         const ahora = contextoAudio.currentTime;
-        const nota = notasMusica[pasoMusica];
-        const bajo = notasBajo[pasoMusica];
+        const esPesadilla = escenario !== 'dia';
 
-        if (nota !== null) {
-            tocarTono(nota, 0.14, 'square', 0.06, ahora);
-        }
-        if (bajo !== null) {
-            tocarTono(bajo, 0.28, 'triangle', 0.045, ahora);
+        if (esPesadilla) {
+            if (escenario === 'transicion-noche' || escenario === 'noche') {
+                reproducirRisaPesadilla();
+            } else {
+                detenerRisaPesadilla();
+            }
+            tocarTono(48, 1.05, 'sawtooth', 0.07, ahora, 42);
+            tocarTono(50, 1, 'triangle', 0.05, ahora + 0.04, 45);
+        } else {
+            const nota = notasMusica[pasoMusica];
+            const bajo = notasBajo[pasoMusica];
+            if (nota !== null) {
+                tocarTono(nota, 0.14, 'square', 0.06, ahora);
+            }
+            if (bajo !== null) {
+                tocarTono(bajo, 0.28, 'triangle', 0.045, ahora);
+            }
         }
 
         pasoMusica = (pasoMusica + 1) % notasMusica.length;
-        temporizadorMusica = window.setTimeout(reproducirPaso, 190);
+        temporizadorMusica = window.setTimeout(
+            reproducirPaso,
+            esPesadilla
+                ? (pasoMusica % 2 === 0 ? 1450 : 1250)
+                : 190
+        );
     }
 
     reproducirPaso();
@@ -287,20 +402,166 @@ function mostrarCapa(etiqueta, titulo, descripcion, accion) {
     capaJuego.hidden = false;
 }
 
+function actualizarEstadoEscenario() {
+    if (estado !== 'corriendo') {
+        return;
+    }
+
+    if (escenario === 'transicion-noche' || escenario === 'transicion-dia') {
+        estadoPartida.textContent = 'CAMBIO DE ESCENARIO';
+    } else if (escenario === 'noche') {
+        const segundosRestantes = Math.ceil(duracionEtapaNoche - tiempoEscenario);
+        estadoPartida.textContent = `NOCHE: ${segundosRestantes}s`;
+    } else {
+        estadoPartida.textContent = 'EN CARRERA';
+    }
+}
+
+function iniciarTransicionNoche() {
+    escenario = 'transicion-noche';
+    tiempoEscenario = 0;
+    faseSanta = 'oculto';
+    papaNoelX = 120;
+    papaNoelY = 176;
+    escalaPapaNoel = 0.28;
+    proximoUmbralEtapa += 500;
+    obstaculos = [];
+    tiempoHastaObstaculo = 0.25;
+    anuncioJuego.textContent = '¡500 puntos extra por romper árboles navideños! Cae la noche.';
+    efectoTransicionPesadilla();
+    actualizarEstadoEscenario();
+}
+
+function iniciarTransicionDia() {
+    detenerRisaPesadilla();
+    escenario = 'transicion-dia';
+    tiempoEscenario = 0;
+    faseSanta = 'retirada';
+    tiempoFaseSanta = 0;
+    obstaculos = [];
+    tiempoHastaObstaculo = 0.25;
+    anuncioJuego.textContent = 'Papá Noel se va enojado y vuelve el día.';
+    efectoTransicionPesadilla();
+    actualizarEstadoEscenario();
+}
+
+function iniciarEntradaPapaNoel() {
+    faseSanta = 'entrada';
+    tiempoFaseSanta = 0;
+    papaNoelX = 120;
+    papaNoelY = 176;
+    escalaPapaNoel = 0.28;
+}
+
+function actualizarPapaNoel(delta) {
+    if (faseSanta === 'entrada') {
+        tiempoFaseSanta += delta;
+        const progreso = Math.min(tiempoFaseSanta / duracionEntradaPapaNoel, 1);
+        const acercamiento = progreso * progreso * (3 - 2 * progreso);
+        const posicionFinalX = ancho - 250;
+        papaNoelX = 120 + (posicionFinalX - 120) * acercamiento;
+        papaNoelY = 176 + (18 - 176) * acercamiento;
+        escalaPapaNoel = 0.28 + 0.72 * acercamiento;
+
+        if (progreso >= 1) {
+            faseSanta = 'mirando';
+            tiempoFaseSanta = 0;
+            anuncioJuego.textContent = 'Papá Noel y sus renos llegan desde la montaña.';
+        }
+        return;
+    }
+
+    if (faseSanta === 'retirada') {
+        papaNoelX += 300 * delta;
+        if (papaNoelX > ancho + anchoPapaNoel) {
+            faseSanta = 'oculto';
+        }
+        return;
+    }
+
+    tiempoFaseSanta += delta;
+
+    if (faseSanta === 'mirando' && tiempoFaseSanta >= 0.8) {
+        faseSanta = 'riendo';
+        tiempoFaseSanta = 0;
+        anuncioJuego.textContent = 'Papá Noel se ríe: ¡jo, jo, jo!';
+    } else if (faseSanta === 'riendo' && tiempoFaseSanta >= 2.2) {
+        faseSanta = 'enojado';
+        tiempoFaseSanta = 0;
+        anuncioJuego.textContent = 'Papá Noel se enoja y prepara los regalos.';
+    } else if (faseSanta === 'enojado' && tiempoFaseSanta >= 1) {
+        faseSanta = 'lanzando';
+        tiempoFaseSanta = 0;
+        tiempoHastaObstaculo = 0.35;
+        anuncioJuego.textContent = '¡Papá Noel lanza regalos! Esquívalos con un salto.';
+    }
+}
+
+function actualizarEscenario(delta) {
+    if (escenario === 'dia') {
+        return;
+    }
+
+    tiempoEscenario += delta;
+
+    if (escenario === 'transicion-noche') {
+        if (
+            tiempoEscenario >= duracionTransicionEscenario / 2
+            && faseSanta === 'oculto'
+        ) {
+            iniciarEntradaPapaNoel();
+            reproducirRisaPesadilla();
+        }
+        if (faseSanta === 'entrada') {
+            actualizarPapaNoel(delta);
+        }
+        if (tiempoEscenario >= duracionTransicionEscenario) {
+            escenario = 'noche';
+            tiempoEscenario = 0;
+            anuncioJuego.textContent = 'Cae la noche. ¡Mira quién aparece!';
+        }
+    } else if (escenario === 'noche') {
+        actualizarPapaNoel(delta);
+        if (tiempoEscenario >= duracionEtapaNoche) {
+            iniciarTransicionDia();
+        }
+    } else if (escenario === 'transicion-dia') {
+        actualizarPapaNoel(delta);
+        if (tiempoEscenario >= duracionTransicionEscenario) {
+            escenario = 'dia';
+            tiempoEscenario = 0;
+            faseSanta = 'oculto';
+            tiempoHastaObstaculo = 1.2;
+            anuncioJuego.textContent = 'Volvió el día. Los árboles regresan al sendero.';
+        }
+    }
+
+    actualizarEstadoEscenario();
+}
+
 function iniciarPartida() {
     detenerMusica();
     estado = 'corriendo';
     distancia = 0;
     velocidad = 300;
     tiempoTranscurrido = 0;
-    tiempoHastaArbol = 1.2;
+    tiempoHastaObstaculo = 1.2;
     desplazamiento = 0;
-    arboles = [];
+    obstaculos = [];
     particulas = [];
+    puntosExtra = 0;
+    escenario = 'dia';
+    tiempoEscenario = 0;
+    tiempoFaseSanta = 0;
+    faseSanta = 'oculto';
+    papaNoelX = -anchoPapaNoel;
+    papaNoelY = 28;
+    escalaPapaNoel = 1;
+    proximoUmbralEtapa = 500;
     personaje.y = suelo - altoPersonaje;
     personaje.velocidadY = 0;
     personaje.enSuelo = true;
-    marcadorDistancia.textContent = formatearPuntaje(distancia);
+    marcadorDistancia.textContent = formatearPuntaje(puntajeActual());
     estadoPartida.textContent = 'EN CARRERA';
     botonPausa.disabled = false;
     botonSaltar.disabled = false;
@@ -323,7 +584,7 @@ function pausarPartida() {
     mostrarCapa(
         'DESCANSO EN EL SENDERO',
         'Partida en pausa',
-        `Llevas ${formatearPuntaje(distancia)} puntos. Continúa cuando quieras.`,
+        `Llevas ${formatearPuntaje(puntajeActual())} puntos. Continúa cuando quieras.`,
         'Continuar'
     );
     anuncioJuego.textContent = 'Juego en pausa.';
@@ -331,7 +592,7 @@ function pausarPartida() {
 
 function continuarPartida() {
     estado = 'corriendo';
-    estadoPartida.textContent = 'EN CARRERA';
+    actualizarEstadoEscenario();
     botonPausa.textContent = 'Pausar';
     capaJuego.hidden = true;
     anuncioJuego.textContent = 'La carrera continúa.';
@@ -347,7 +608,7 @@ function terminarPartida() {
     estadoPartida.textContent = 'FIN DE LA CARRERA';
     efectoChoque();
 
-    const puntajeFinal = Math.floor(distancia);
+    const puntajeFinal = Math.floor(puntajeActual());
     let descripcion = `Recorriste ${formatearPuntaje(puntajeFinal)} puntos.`;
 
     if (puntajeFinal > record) {
@@ -387,32 +648,96 @@ function saltar() {
 }
 
 function generarArbol() {
-    const anchoArbol = 36 + Math.floor(Math.random() * 20);
-    const altoArbol = 64 + Math.floor(Math.random() * 34);
+    const dificultad = Math.min(distancia / 1400, 1);
+    const probabilidadNavideno = 0.2 + dificultad * 0.15;
+    const navideno = Math.random() < probabilidadNavideno;
+    const anchoArbol = navideno
+        ? 42 + Math.floor(Math.random() * 10)
+        : 36 + Math.floor(Math.random() * 20);
+    const altoArbol = navideno
+        ? 88 + Math.floor(Math.random() * 13)
+        : 64 + Math.floor(Math.random() * 34);
 
-    arboles.push({
+    obstaculos.push({
         x: ancho + 20,
         ancho: anchoArbol,
-        alto: altoArbol
+        alto: altoArbol,
+        navideno
     });
 
-    tiempoHastaArbol = Math.max(0.92, 1.48 - (velocidad - 300) / 1600)
-        + Math.random() * 0.55;
+    const intervaloBase = 1.45 - dificultad * 0.4;
+    const variacionIntervalo = 0.4 - dificultad * 0.15;
+    tiempoHastaObstaculo = intervaloBase + Math.random() * variacionIntervalo;
 }
 
-function hayColision(arbol) {
+function generarRegalo() {
+    const anchoRegalo = 36 + Math.floor(Math.random() * 9);
+    const altoRegalo = 32 + Math.floor(Math.random() * 7);
+
+    obstaculos.push({
+        x: papaNoelX + 4,
+        y: 28 + altoPapaNoel * 0.62,
+        ancho: anchoRegalo,
+        alto: altoRegalo,
+        regalo: true,
+        velocidadY: 35,
+        enSuelo: false
+    });
+
+    tiempoHastaObstaculo = Math.max(0.9, 1.35 - (velocidad - 300) / 1700)
+        + Math.random() * 0.35;
+}
+
+function destruirArbolNavideno(arbol) {
+    const posicionX = arbol.x + arbol.ancho / 2;
+    const posicionY = suelo - arbol.alto / 2;
+    const colores = ['#e94f4f', '#f7d45b', '#68b86b', '#fff4d5'];
+
+    obstaculos = obstaculos.filter((otroArbol) => otroArbol !== arbol);
+    puntosExtra += 50;
+    marcadorDistancia.textContent = formatearPuntaje(puntajeActual());
+    anuncioJuego.textContent = '¡Árbol navideño destruido! +50 puntos.';
+    efectoArbolNavideno();
+
+    for (let indice = 0; indice < 14; indice += 1) {
+        particulas.push({
+            x: posicionX,
+            y: posicionY,
+            velocidadX: (Math.random() - 0.5) * 260,
+            velocidadY: -70 - Math.random() * 210,
+            vida: 0.45 + Math.random() * 0.25,
+            color: colores[indice % colores.length]
+        });
+    }
+
+    if (puntosExtra >= proximoUmbralEtapa) {
+        iniciarTransicionNoche();
+    }
+}
+
+function hayColision(obstaculo) {
     const personajeIzquierda = personaje.x + 5;
     const personajeDerecha = personaje.x + anchoPersonaje - 5;
     const personajeArriba = personaje.y + 5;
     const personajeAbajo = personaje.y + altoPersonaje - 2;
-    const arbolIzquierda = arbol.x + 5;
-    const arbolDerecha = arbol.x + arbol.ancho - 5;
-    const arbolArriba = suelo - arbol.alto + 8;
+    const obstaculoIzquierda = obstaculo.x + 5;
+    const obstaculoDerecha = obstaculo.x + obstaculo.ancho - 5;
+    const obstaculoArriba = obstaculo.regalo
+        ? obstaculo.y + 5
+        : suelo - obstaculo.alto + 8;
+    const obstaculoAbajo = obstaculo.regalo
+        ? obstaculo.y + obstaculo.alto
+        : suelo;
+    const colisionHorizontal = personajeDerecha > obstaculoIzquierda
+        && personajeIzquierda < obstaculoDerecha;
 
-    return personajeDerecha > arbolIzquierda
-        && personajeIzquierda < arbolDerecha
-        && personajeAbajo > arbolArriba
-        && personajeArriba < suelo;
+    if (obstaculo.navideno && !personaje.enSuelo && colisionHorizontal) {
+        return true;
+    }
+
+    return colisionHorizontal
+        && personajeAbajo > obstaculoArriba
+        && personajeArriba < obstaculoAbajo;
 }
 
 function actualizar(delta) {
@@ -424,11 +749,18 @@ function actualizar(delta) {
     velocidad = Math.min(300 + distancia * 0.42, 560);
     desplazamiento += velocidad * delta;
     distancia += velocidad * delta / 30;
-    tiempoHastaArbol -= delta;
     tiempoAnimacion += delta;
+    actualizarEscenario(delta);
+    tiempoHastaObstaculo -= delta;
 
-    if (tiempoHastaArbol <= 0) {
-        generarArbol();
+    if (tiempoHastaObstaculo <= 0) {
+        if (escenario === 'dia') {
+            generarArbol();
+        } else if (escenario === 'noche' && faseSanta === 'lanzando') {
+            generarRegalo();
+        } else {
+            tiempoHastaObstaculo = 0.15;
+        }
     }
 
     personaje.velocidadY += 1850 * delta;
@@ -444,10 +776,20 @@ function actualizar(delta) {
         }
     }
 
-    arboles.forEach((arbol) => {
-        arbol.x -= velocidad * delta;
+    obstaculos.forEach((obstaculo) => {
+        obstaculo.x -= velocidad * (obstaculo.regalo ? 1.2 : 1) * delta;
+
+        if (obstaculo.regalo && !obstaculo.enSuelo) {
+            obstaculo.velocidadY += 900 * delta;
+            obstaculo.y += obstaculo.velocidadY * delta;
+            if (obstaculo.y + obstaculo.alto >= suelo) {
+                obstaculo.y = suelo - obstaculo.alto;
+                obstaculo.velocidadY = 0;
+                obstaculo.enSuelo = true;
+            }
+        }
     });
-    arboles = arboles.filter((arbol) => arbol.x + arbol.ancho > -10);
+    obstaculos = obstaculos.filter((obstaculo) => obstaculo.x + obstaculo.ancho > -10);
 
     particulas.forEach((particula) => {
         particula.x += particula.velocidadX * delta;
@@ -457,10 +799,15 @@ function actualizar(delta) {
     });
     particulas = particulas.filter((particula) => particula.vida > 0);
 
-    marcadorDistancia.textContent = formatearPuntaje(distancia);
+    marcadorDistancia.textContent = formatearPuntaje(puntajeActual());
 
-    if (arboles.some(hayColision)) {
-        terminarPartida();
+    const obstaculoColisionado = obstaculos.find(hayColision);
+    if (obstaculoColisionado) {
+        if (obstaculoColisionado.navideno && !personaje.enSuelo) {
+            destruirArbolNavideno(obstaculoColisionado);
+        } else {
+            terminarPartida();
+        }
     }
 }
 
@@ -480,7 +827,7 @@ function dibujarArbolLejano(x, base, escala, color) {
     contexto.fillRect(x, base - 10 * unidad, 31 * unidad, 6 * unidad);
 }
 
-function dibujarFondo() {
+function dibujarFondoDia() {
     contexto.fillStyle = '#a9dcd0';
     contexto.fillRect(0, 0, ancho, alto);
 
@@ -522,7 +869,151 @@ function dibujarFondo() {
     }
 }
 
+function dibujarFondoNoche() {
+    contexto.fillStyle = '#101a36';
+    contexto.fillRect(0, 0, ancho, alto);
+
+    estrellasNoche.forEach((estrella, indice) => {
+        const brillo = Math.sin(tiempoAnimacion * 2 + indice) > 0.2
+            ? '#fff3bd'
+            : '#afc8dc';
+        contexto.fillStyle = brillo;
+        contexto.fillRect(estrella.x, estrella.y, estrella.tamano, estrella.tamano);
+    });
+
+    contexto.fillStyle = '#f6e6ae';
+    contexto.fillRect(758, 42, 42, 42);
+    contexto.fillStyle = '#101a36';
+    contexto.fillRect(746, 32, 34, 36);
+    contexto.fillRect(754, 32, 28, 8);
+
+    contexto.fillStyle = '#243653';
+    contexto.fillRect(0, 200, 190, 25);
+    contexto.fillRect(120, 185, 210, 40);
+    contexto.fillRect(330, 208, 190, 17);
+    contexto.fillRect(500, 190, 230, 35);
+    contexto.fillRect(700, 205, 260, 20);
+    contexto.fillStyle = '#304966';
+    contexto.fillRect(0, 225, ancho, suelo - 225);
+    contexto.fillRect(42, 211, 170, 14);
+    contexto.fillRect(350, 217, 180, 8);
+    contexto.fillRect(660, 214, 240, 11);
+}
+
+function escenarioEsNoche() {
+    if (escenario === 'noche') {
+        return true;
+    }
+
+    if (escenario === 'transicion-noche') {
+        return tiempoEscenario >= duracionTransicionEscenario / 2;
+    }
+
+    return escenario === 'transicion-dia'
+        && tiempoEscenario < duracionTransicionEscenario / 2;
+}
+
+function dibujarFondo() {
+    if (escenarioEsNoche()) {
+        dibujarFondoNoche();
+    } else {
+        dibujarFondoDia();
+    }
+}
+
+function dibujarTransicionPesadilla() {
+    if (escenario !== 'transicion-noche' && escenario !== 'transicion-dia') {
+        return;
+    }
+
+    const progreso = Math.min(tiempoEscenario / duracionTransicionEscenario, 1);
+    const intensidad = Math.sin(progreso * Math.PI);
+    const centroX = ancho / 2;
+    const centroY = alto / 2;
+    const viñeta = contexto.createRadialGradient(
+        centroX,
+        centroY,
+        alto * 0.08,
+        centroX,
+        centroY,
+        ancho * 0.72
+    );
+    viñeta.addColorStop(0, `rgba(5, 2, 12, ${intensidad * 0.74})`);
+    viñeta.addColorStop(0.58, `rgba(22, 2, 16, ${intensidad * 0.91})`);
+    viñeta.addColorStop(1, `rgba(0, 0, 0, ${intensidad * 0.99})`);
+    contexto.fillStyle = viñeta;
+    contexto.fillRect(0, 0, ancho, alto);
+
+    const grietas = [
+        [[0, 30], [49, 61], [27, 96], [88, 125], [61, 166], [112, 203]],
+        [[0, 210], [46, 187], [31, 159], [78, 132]],
+        [[ancho, 24], [ancho - 52, 59], [ancho - 28, 93], [ancho - 91, 126], [ancho - 63, 165], [ancho - 118, 204]],
+        [[ancho, 218], [ancho - 44, 188], [ancho - 25, 157], [ancho - 73, 132]],
+        [[centroX - 28, 0], [centroX - 8, 39], [centroX - 24, 70], [centroX + 2, 101]],
+        [[centroX + 32, alto], [centroX + 8, alto - 38], [centroX + 29, alto - 75]]
+    ];
+    contexto.strokeStyle = `rgba(194, 27, 55, ${intensidad * 0.9})`;
+    contexto.lineWidth = 2;
+    grietas.forEach((grieta) => {
+        contexto.beginPath();
+        grieta.forEach(([x, y], indice) => {
+            if (indice === 0) {
+                contexto.moveTo(x, y);
+            } else {
+                contexto.lineTo(x, y);
+            }
+        });
+        contexto.stroke();
+    });
+
+    const parpadeo = Math.max(0, Math.sin(tiempoAnimacion * 46)) * intensidad;
+    contexto.fillStyle = `rgba(145, 5, 28, ${parpadeo * 0.24})`;
+    contexto.fillRect(0, 0, ancho, alto);
+
+    for (let indice = 0; indice < 7; indice += 1) {
+        const y = (tiempoAnimacion * 150 + indice * 53) % alto;
+        const desplazamientoGlitch = Math.sin(tiempoAnimacion * 38 + indice) * 32;
+        contexto.fillStyle = `rgba(0, 0, 0, ${intensidad * 0.4})`;
+        contexto.fillRect(0, y, ancho, 2 + indice % 3);
+        contexto.fillStyle = `rgba(220, 22, 52, ${intensidad * 0.38})`;
+        contexto.fillRect(
+            desplazamientoGlitch + indice * 31,
+            y,
+            ancho * 0.16,
+            2
+        );
+    }
+
+    const ojo = Math.max(0, (intensidad - 0.68) / 0.32);
+    if (ojo > 0) {
+        const ojoY = centroY + Math.sin(tiempoAnimacion * 9) * 3;
+        contexto.fillStyle = `rgba(5, 0, 8, ${ojo * 0.98})`;
+        contexto.fillRect(centroX - 62, ojoY - 12, 124, 24);
+        contexto.fillStyle = `rgba(188, 12, 42, ${ojo * 0.96})`;
+        contexto.fillRect(centroX - 11, ojoY - 20, 22, 40);
+        contexto.fillStyle = `rgba(255, 75, 88, ${ojo})`;
+        contexto.fillRect(centroX - 4, ojoY - 8, 8, 18);
+    }
+}
+
 function dibujarSuelo() {
+    if (escenarioEsNoche()) {
+        contexto.fillStyle = '#263950';
+        contexto.fillRect(0, suelo, ancho, alto - suelo);
+        contexto.fillStyle = '#d7e5eb';
+        contexto.fillRect(0, suelo, ancho, 12);
+        contexto.fillStyle = '#f6f1dc';
+        contexto.fillRect(0, suelo, ancho, 4);
+
+        const movimientoNieve = desplazamiento % 68;
+        for (let indice = 0; indice < 17; indice += 1) {
+            const x = indice * 68 - movimientoNieve;
+            contexto.fillStyle = '#9db7c7';
+            contexto.fillRect(x, suelo + 32 + (indice % 3) * 11, 24, 4);
+        }
+        return;
+    }
+
     contexto.fillStyle = '#bd8a55';
     contexto.fillRect(0, suelo, ancho, alto - suelo);
     contexto.fillStyle = '#477c4a';
@@ -570,6 +1061,220 @@ function dibujarArbol(arbol) {
     contexto.fillStyle = '#8dbb5d';
     contexto.fillRect(centro - 3, copa + 18, 5, 5);
     contexto.fillRect(centro + 8, copa + 42, 5, 5);
+
+    if (arbol.navideno) {
+        contexto.fillStyle = '#f6d454';
+        contexto.fillRect(centro - 2, copa - 7, 4, 8);
+        contexto.fillRect(centro - 5, copa - 4, 10, 3);
+
+        contexto.fillStyle = '#ed5151';
+        contexto.fillRect(centro - 10, copa + 20, 5, 5);
+        contexto.fillRect(centro + 5, copa + 43, 5, 5);
+
+        contexto.fillStyle = '#f4d35e';
+        contexto.fillRect(centro + 5, copa + 24, 5, 5);
+        contexto.fillRect(centro - 12, copa + 47, 5, 5);
+
+        contexto.fillStyle = '#64b96b';
+        contexto.fillRect(centro - 2, copa + 34, 5, 5);
+    }
+}
+
+function dibujarRegalo(regalo) {
+    const x = regalo.x;
+    const y = regalo.y;
+
+    contexto.fillStyle = '#71323b';
+    contexto.fillRect(x + 2, y + 5, regalo.ancho - 4, regalo.alto - 3);
+    contexto.fillStyle = '#d74343';
+    contexto.fillRect(x + 4, y + 7, regalo.ancho - 8, regalo.alto - 8);
+    contexto.fillStyle = '#f6d45b';
+    contexto.fillRect(x + regalo.ancho * 0.43, y + 5, 6, regalo.alto - 3);
+    contexto.fillRect(x + 2, y + regalo.alto * 0.42, regalo.ancho - 4, 5);
+    contexto.fillRect(x + regalo.ancho * 0.31, y + 2, 8, 5);
+    contexto.fillRect(x + regalo.ancho * 0.52, y + 2, 8, 5);
+
+    if (!regalo.enSuelo) {
+        contexto.fillStyle = '#fff2bd';
+        contexto.fillRect(x + regalo.ancho + 5, y + 9, 8, 3);
+        contexto.fillRect(x + regalo.ancho + 12, y + 4, 5, 3);
+    }
+}
+
+function dibujarObstaculo(obstaculo) {
+    if (obstaculo.regalo) {
+        dibujarRegalo(obstaculo);
+    } else {
+        dibujarArbol(obstaculo);
+    }
+}
+
+function dibujarTrineoYRenos() {
+    contexto.save();
+    contexto.translate(papaNoelX, papaNoelY);
+    contexto.scale(escalaPapaNoel, escalaPapaNoel);
+
+    contexto.fillStyle = 'rgba(190, 213, 230, 0.5)';
+    contexto.fillRect(-99, 52, 12, 3);
+    contexto.fillRect(-112, 62, 8, 3);
+    contexto.fillRect(-91, 72, 10, 3);
+
+    contexto.strokeStyle = '#d4ae63';
+    contexto.lineWidth = 2;
+    contexto.beginPath();
+    contexto.moveTo(68, 61);
+    contexto.lineTo(96, 50);
+    contexto.lineTo(128, 57);
+    contexto.lineTo(162, 50);
+    contexto.stroke();
+    contexto.beginPath();
+    contexto.moveTo(68, 67);
+    contexto.lineTo(96, 57);
+    contexto.lineTo(128, 64);
+    contexto.lineTo(162, 57);
+    contexto.stroke();
+
+    contexto.fillStyle = '#762b38';
+    contexto.fillRect(-20, 58, 91, 17);
+    contexto.fillRect(-23, 50, 16, 15);
+    contexto.fillRect(58, 51, 13, 13);
+    contexto.fillStyle = '#b83b45';
+    contexto.fillRect(-12, 53, 65, 8);
+    contexto.fillStyle = '#e5bd63';
+    contexto.fillRect(-24, 74, 96, 4);
+    contexto.fillRect(-24, 78, 8, 4);
+    contexto.fillRect(64, 71, 8, 7);
+
+    const renos = [
+        { x: 91, y: 38 },
+        { x: 125, y: 43 },
+        { x: 159, y: 37 }
+    ];
+    renos.forEach((reno, indice) => {
+        const x = reno.x;
+        const y = reno.y;
+        contexto.fillStyle = '#674632';
+        contexto.fillRect(x + 3, y + 8, 17, 8);
+        contexto.fillRect(x + 15, y + 2, 8, 8);
+        contexto.fillRect(x + 21, y + 4, 6, 4);
+        contexto.fillRect(x + 6, y + 14, 3, 8);
+        contexto.fillRect(x + 16, y + 14, 3, 8);
+        contexto.fillStyle = '#d0ae68';
+        contexto.fillRect(x + 17, y - 5, 2, 8);
+        contexto.fillRect(x + 14, y - 4, 3, 2);
+        contexto.fillRect(x + 19, y - 7, 3, 2);
+        contexto.fillRect(x + 22, y - 4, 2, 4);
+        contexto.fillStyle = indice === renos.length - 1 ? '#e84a55' : '#9d704b';
+        contexto.fillRect(x + 25, y + 5, 3, 3);
+    });
+
+    contexto.restore();
+}
+
+function dibujarPapaNoel() {
+    if (
+        (
+            escenario !== 'noche'
+            && escenario !== 'transicion-noche'
+            && escenario !== 'transicion-dia'
+        )
+        || faseSanta === 'oculto'
+    ) {
+        return;
+    }
+
+    dibujarTrineoYRenos();
+    const mirandoIzquierda = faseSanta !== 'entrada';
+    const escala = escalaPapaNoel;
+
+    contexto.save();
+    if (mirandoIzquierda) {
+        contexto.translate(papaNoelX + anchoPapaNoel * escala, papaNoelY);
+        contexto.scale(-escala, escala);
+    } else {
+        contexto.translate(papaNoelX, papaNoelY);
+        contexto.scale(escala, escala);
+    }
+
+    contexto.fillStyle = '#252333';
+    contexto.fillRect(15, 77, 17, 9);
+    contexto.fillRect(46, 77, 17, 9);
+    contexto.fillStyle = '#b92d3a';
+    contexto.fillRect(17, 68, 15, 13);
+    contexto.fillRect(46, 68, 15, 13);
+
+    contexto.fillStyle = '#b92d3a';
+    contexto.fillRect(10, 39, 57, 34);
+    contexto.fillRect(5, 45, 10, 22);
+    contexto.fillRect(62, 45, 10, 22);
+    contexto.fillStyle = '#f6f0dc';
+    contexto.fillRect(8, 67, 61, 7);
+    contexto.fillRect(34, 41, 7, 28);
+    contexto.fillStyle = '#302d33';
+    contexto.fillRect(15, 59, 49, 7);
+    contexto.fillStyle = '#f2cc63';
+    contexto.fillRect(35, 59, 8, 8);
+
+    if (faseSanta === 'lanzando' && Math.floor(tiempoFaseSanta * 8) % 2 === 0) {
+        contexto.fillStyle = '#b92d3a';
+        contexto.fillRect(61, 47, 17, 8);
+        contexto.fillStyle = '#e9b18b';
+        contexto.fillRect(73, 48, 9, 7);
+    }
+
+    contexto.fillStyle = '#efbd91';
+    contexto.fillRect(23, 16, 34, 25);
+    contexto.fillStyle = '#f7f0dc';
+    contexto.fillRect(18, 30, 45, 18);
+    contexto.fillRect(23, 44, 35, 9);
+    contexto.fillRect(28, 51, 24, 6);
+    contexto.fillRect(31, 56, 17, 4);
+
+    contexto.fillStyle = '#b92d3a';
+    contexto.fillRect(17, 7, 43, 13);
+    contexto.fillRect(22, 1, 31, 9);
+    contexto.fillStyle = '#f7f0dc';
+    contexto.fillRect(15, 17, 49, 7);
+    contexto.fillRect(49, 0, 10, 9);
+
+    contexto.fillStyle = '#352832';
+    if (faseSanta === 'riendo') {
+        contexto.fillRect(30, 26, 7, 2);
+        contexto.fillRect(45, 26, 7, 2);
+        contexto.fillStyle = '#73313b';
+        contexto.fillRect(36, 36, 12, 8);
+    } else if (
+        faseSanta === 'enojado'
+        || faseSanta === 'lanzando'
+        || faseSanta === 'retirada'
+    ) {
+        contexto.fillRect(29, 23, 9, 3);
+        contexto.fillRect(44, 23, 9, 3);
+        contexto.fillStyle = '#73313b';
+        contexto.fillRect(37, 39, 11, 4);
+    } else {
+        contexto.fillRect(31, 25, 4, 5);
+        contexto.fillRect(46, 25, 4, 5);
+        contexto.fillRect(38, 38, 9, 3);
+    }
+    contexto.restore();
+
+    if (faseSanta === 'riendo') {
+        contexto.fillStyle = '#fff7df';
+        contexto.fillRect(
+            papaNoelX + 30 * escala,
+            papaNoelY - 18 * escala,
+            104 * escala,
+            22 * escala
+        );
+        contexto.fillStyle = '#38513d';
+        contexto.font = `bold ${12 * escala}px Consolas, monospace`;
+        contexto.fillText(
+            '¡JO, JO, JO!',
+            papaNoelX + 36 * escala,
+            papaNoelY - 3 * escala
+        );
+    }
 }
 
 function dibujarPersonaje() {
@@ -592,7 +1297,7 @@ function dibujarPersonaje() {
 
 function dibujarParticulas() {
     particulas.forEach((particula) => {
-        contexto.fillStyle = '#f4e3b2';
+        contexto.fillStyle = particula.color || '#f4e3b2';
         contexto.fillRect(particula.x, particula.y, 4, 4);
     });
 }
@@ -601,9 +1306,11 @@ function dibujar() {
     contexto.clearRect(0, 0, ancho, alto);
     dibujarFondo();
     dibujarSuelo();
-    arboles.forEach(dibujarArbol);
+    obstaculos.forEach(dibujarObstaculo);
     dibujarParticulas();
     dibujarPersonaje();
+    dibujarTransicionPesadilla();
+    dibujarPapaNoel();
 }
 
 function fotograma(marcaDeTiempo) {
@@ -676,7 +1383,7 @@ document.addEventListener('visibilitychange', () => {
 mostrarCapa(
     'AVENTURA DE PIXELES',
     '¿Listo para correr?',
-    'Salta los árboles y no pierdas el ritmo. Cada carrera aumenta un poco la velocidad.',
+    'Rompe árboles navideños mientras saltas para sumar 50 puntos. Cada 500 puntos extra, Papá Noel trae una noche de regalos durante un minuto.',
     'Empezar carrera'
 );
 window.requestAnimationFrame(fotograma);
