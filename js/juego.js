@@ -77,18 +77,15 @@ let contextoAudio = null;
 let gananciaAudio = null;
 let audioActivado = Boolean(ConstructorAudio);
 let temporizadorMusica = null;
-let temporizadorInicioMusica = null;
 let pasoMusica = 0;
 let audioMusicaActiva = null;
 
-[
-    audioPistaEtapaDos,
-    audioPistaEtapaTres,
-    audioDerrotaDemonio
-].forEach((audio) => {
+[audioPistaEtapaDos, audioPistaEtapaTres, audioDerrotaDemonio].forEach((audio) => {
     audio.preload = 'none';
-    audio.volume = audio === audioDerrotaDemonio ? 0.72 : 0.38;
 });
+audioPistaEtapaDos.volume = 0.24;
+audioPistaEtapaTres.volume = 0.22;
+audioDerrotaDemonio.volume = 0.72;
 
 const duracionTransicionEscenario = 3;
 const duracionEtapaNoche = 60;
@@ -215,7 +212,7 @@ function reproducirAudio(audio, reiniciar) {
     if (reproduccion) {
         reproduccion.catch((error) => {
             if (error.name !== 'AbortError') {
-                mostrarErrorAudio(error);
+                manejarErrorReproduccionAudio(error);
             }
         });
     }
@@ -271,7 +268,7 @@ function reproducirRisaPesadilla() {
     audioRisaPesadilla.currentTime = 0;
     const reproduccion = audioRisaPesadilla.play();
     if (reproduccion) {
-        reproduccion.catch(mostrarErrorAudio);
+        reproduccion.catch(manejarErrorReproduccionAudio);
     }
 }
 
@@ -279,11 +276,6 @@ function detenerMusicaFondo() {
     if (temporizadorMusica !== null) {
         window.clearTimeout(temporizadorMusica);
         temporizadorMusica = null;
-    }
-
-    if (temporizadorInicioMusica !== null) {
-        window.clearTimeout(temporizadorInicioMusica);
-        temporizadorInicioMusica = null;
     }
 
     if (audioMusicaActiva) {
@@ -299,6 +291,16 @@ function detenerMusica() {
     detenerJinglesArboles();
     audioDerrotaDemonio.pause();
     audioDerrotaDemonio.currentTime = 0;
+}
+
+function manejarErrorReproduccionAudio(error) {
+    if (error.name === 'NotAllowedError') {
+        console.warn('El navegador requiere una interacción para reproducir audio.');
+        anuncioJuego.textContent = 'Toca o pulsa una tecla para activar el audio.';
+        return;
+    }
+
+    mostrarErrorAudio(error);
 }
 
 function mostrarErrorAudio(error) {
@@ -383,6 +385,17 @@ function efectoChoque() {
     const ahora = contextoAudio.currentTime;
     tocarTono(230, 0.28, 'sawtooth', 0.085, ahora, 52);
     tocarTono(110, 0.24, 'triangle', 0.075, ahora + 0.02, 48);
+}
+
+function efectoDerrota() {
+    if (!contextoAudio || !audioActivado) {
+        return;
+    }
+
+    const ahora = contextoAudio.currentTime;
+    tocarTono(392, 0.2, 'square', 0.075, ahora, 196);
+    tocarTono(196, 0.34, 'triangle', 0.085, ahora + 0.14, 73.42);
+    tocarTono(146.83, 0.42, 'sawtooth', 0.045, ahora + 0.4, 55);
 }
 
 function efectoArbolNavideno() {
@@ -477,10 +490,10 @@ function iniciarMusica() {
         const bajo = notasBajo[pasoMusica];
         const esNocheEtapaUno = escenario !== 'dia' && etapaNocturnaActual === 1;
         if (nota !== null) {
-            tocarTono(nota, 0.16, 'square', 0.055, ahora);
+            tocarTono(nota, 0.16, 'square', 0.085, ahora);
         }
         if (bajo !== null) {
-            tocarTono(bajo, 0.31, 'triangle', 0.04, ahora);
+            tocarTono(bajo, 0.31, 'triangle', 0.055, ahora);
         }
 
         pasoMusica = (pasoMusica + 1) % notasMusica.length;
@@ -509,20 +522,52 @@ function activarAudioPartida(tocarInicio) {
 
         if (tocarInicio) {
             efectoInicio();
-            temporizadorInicioMusica = window.setTimeout(() => {
-                temporizadorInicioMusica = null;
-                iniciarMusica();
-            }, 420);
-        } else {
-            iniciarMusica();
         }
+        iniciarMusica();
     };
 
     if (contextoAudio.state === 'running') {
         comenzar();
     } else {
-        contextoAudio.resume().then(comenzar).catch(mostrarErrorAudio);
+        contextoAudio.resume().then(comenzar).catch(manejarErrorReproduccionAudio);
     }
+}
+
+function reintentarAudioDesdeInteraccion() {
+    if (!audioActivado || estado !== 'corriendo') {
+        return;
+    }
+
+    const reanudarAudio = () => {
+        if (gananciaAudio) {
+            const ahora = contextoAudio.currentTime;
+            gananciaAudio.gain.cancelScheduledValues(ahora);
+            gananciaAudio.gain.setTargetAtTime(0.42, ahora, 0.03);
+        }
+
+        if (etapaNocturnaActual === 3 && faseDemonio === 'explosion') {
+            if (audioDerrotaDemonio.paused) {
+                reproducirAudio(audioDerrotaDemonio, false);
+            }
+            return;
+        }
+
+        iniciarMusica();
+        obstaculos.forEach((obstaculo) => {
+            if (obstaculo.audioNavideno && obstaculo.audioNavideno.paused) {
+                reproducirAudio(obstaculo.audioNavideno, true);
+            }
+        });
+    };
+
+    if (contextoAudio && contextoAudio.state !== 'running') {
+        contextoAudio.resume()
+            .then(reanudarAudio)
+            .catch(manejarErrorReproduccionAudio);
+        return;
+    }
+
+    reanudarAudio();
 }
 
 function cambiarAudio() {
@@ -1061,6 +1106,7 @@ function terminarPartida(motivo) {
     botonSaltar.disabled = true;
     estadoPartida.textContent = 'FIN DE LA CARRERA';
     efectoChoque();
+    efectoDerrota();
 
     const puntajeFinal = Math.floor(puntajeActual());
     let descripcion = motivo
@@ -2447,6 +2493,10 @@ botonSaltar.addEventListener('click', saltar);
 botonReiniciar.addEventListener('click', iniciarPartida);
 botonAudio.addEventListener('click', cambiarAudio);
 lienzo.addEventListener('pointerdown', saltar);
+document.addEventListener('pointerdown', reintentarAudioDesdeInteraccion, {
+    passive: true
+});
+document.addEventListener('keydown', reintentarAudioDesdeInteraccion);
 
 window.addEventListener('keydown', (evento) => {
     if (evento.code === 'Escape') {
