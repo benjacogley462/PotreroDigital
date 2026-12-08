@@ -155,28 +155,6 @@ a {
     line-height: 1.4;
 }
 
-.insignia-juego {
-    display: grid;
-    min-width: 104px;
-    padding: 12px;
-    justify-items: center;
-    gap: 2px;
-    border: 2px solid #d6c98d;
-    border-radius: 5px;
-    background: rgba(255, 250, 229, 0.82);
-    box-shadow: 3px 3px 0 #b5c391;
-    color: #697747;
-    font-size: 0.63rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-}
-
-.tecla-flecha {
-    color: #315746;
-    font-size: 1.5rem;
-    line-height: 1.1;
-}
-
 .panel-juego {
     overflow: hidden;
     border: 4px solid #536e4d;
@@ -438,17 +416,6 @@ body:has(#modo-oscuro-juego:checked) .etiqueta-juego {
     color: #d3dc98;
 }
 
-body:has(#modo-oscuro-juego:checked) .insignia-juego {
-    border-color: #7a7047;
-    background: #28291e;
-    box-shadow: 3px 3px 0 #171c16;
-    color: #e4d087;
-}
-
-body:has(#modo-oscuro-juego:checked) .tecla-flecha {
-    color: #f0dda0;
-}
-
 body:has(#modo-oscuro-juego:checked) .panel-juego {
     border-color: #465e49;
     background: #171f19;
@@ -524,10 +491,6 @@ body:has(#modo-oscuro-juego:checked) .icono-instruccion {
         max-width: 34ch;
         margin-top: 6px;
         font-size: 0.88rem;
-    }
-
-    .insignia-juego {
-        display: none;
     }
 
     .marcador {
