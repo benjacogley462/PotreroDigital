@@ -2543,7 +2543,7 @@ document.addEventListener('visibilitychange', () => {
 mostrarCapa(
     'AVENTURA DE PIXELES',
     '¿Listo para correr?',
-    'Salta, esquiva y sobrevive a Santanas. Pulsa 1, 2 o 3 para probar una etapa.',
+    'Salta, esquiva y sobrevive a Santanas.',
     'Empezar carrera'
 );
 window.requestAnimationFrame(fotograma);
