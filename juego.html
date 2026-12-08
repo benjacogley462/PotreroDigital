@@ -34,10 +34,14 @@
                     <p class="etiqueta-juego">MINIJUEGO ORIGINAL</p>
                     <h1>Carrera del Bosque</h1>
                     <p>
-                        Corre por el bosque y salta los árboles. Algunos son
-                        navideños y dan puntos extra al romperlos: cada 500 puntos
-                        extra comienza la etapa nocturna de Papá Noel. Después de
-                        un minuto, vuelve el día.
+                        Empiezas de día y se alternan normalmente los ciclos de día
+                        y noche. Aparecen árboles normales y navideños: esquiva los
+                        normales y salta sobre los navideños para romperlos y reunir
+                        500 puntos extra, lo que activa la etapa 2 con renos. Después
+                        llegará la etapa 3: una batalla contra el demonio, con el
+                        suelo detenido. Salta cuando comience la embestida avisada; si desaparece
+                        sin aviso, quédate en el suelo. Tras 30 segundos, explota y
+                        comienza un nuevo ciclo.
                     </p>
                 </div>
                 <div class="insignia-juego" aria-hidden="true">
@@ -66,7 +70,7 @@
                         width="960"
                         height="360"
                         tabindex="0"
-                        aria-label="Juego en el que el personaje rompe árboles navideños y esquiva regalos">
+                        aria-label="Juego en el que el personaje esquiva árboles normales, rompe árboles navideños y evita regalos, renos y un demonio">
                         Tu navegador no puede mostrar este juego.
                     </canvas>
 
@@ -75,9 +79,12 @@
                             <p class="etiqueta-juego" id="mensaje-etiqueta">AVENTURA DE PIXELES</p>
                             <h2 id="mensaje-titulo">¿Listo para correr?</h2>
                             <p id="mensaje-descripcion">
-                                En esta prueba empiezas directamente con la llegada de
-                                Papá Noel. Salta los regalos; algunos ataques traen dos
-                                seguidos y tendrás que saltar de nuevo rápido.
+                                Empiezas de día con árboles normales y navideños.
+                                Esquiva los normales y salta sobre los navideños para
+                                romperlos. Reúne 500 puntos extra para avanzar de etapa.
+                                En etapa 3, salta al comenzar el ataque avisado y
+                                quédate en el suelo si el demonio desaparece sin aviso.
+                                Pulsa 1, 2 o 3 para probar una etapa.
                             </p>
                             <button class="boton-principal" id="boton-accion" type="button">
                                 Empezar carrera
@@ -118,16 +125,16 @@
                 </div>
                 <div>
                     <span class="icono-instruccion" aria-hidden="true">2</span>
-                    <p><strong>Durante el día, rompe</strong> los árboles navideños al saltar; en la noche, esquiva los regalos.</p>
+                    <p><strong>Etapa 2:</strong> salta los renos caídos y quédate en el suelo ante los que rebotan. <strong>Etapa 3:</strong> salta cuando comience la embestida avisada; quédate en el suelo durante la diagonal sin aviso.</p>
                 </div>
                 <div>
                     <span class="icono-instruccion" aria-hidden="true">3</span>
-                    <p><strong>Mejora</strong> tu marca en cada intento.</p>
+                    <p><strong>Atajos:</strong> pulsa 1, 2 o 3 (fila numérica o teclado numérico) para iniciar esa etapa.</p>
                 </div>
             </section>
 
             <p class="ayuda-teclado" id="anuncio-juego" aria-live="polite">
-                Usa espacio o flecha arriba para saltar. Pulsa Escape para pausar.
+                Usa espacio o flecha arriba para saltar. En etapa 3, salta cuando comience la embestida avisada y quédate en el suelo si desaparece sin aviso. Pulsa Escape para pausar o 1/2/3 para iniciar una etapa.
             </p>
         </main>
     </div>

@@ -54,8 +54,17 @@ let obstaculos = [];
 let particulas = [];
 let escenario = 'dia';
 let tiempoEscenario = 0;
+let etapaNocturnaActual = 0;
 let tiempoFaseSanta = 0;
 let faseSanta = 'oculto';
+let faseDemonio = 'oculto';
+let tiempoFaseDemonio = 0;
+let tiempoCombateDemonio = 0;
+let tiempoHastaAtaqueDemonio = 0;
+let demonioEmbestidaX = 0;
+let demonioEmbestidaY = 0;
+let direccionEmbestidaDemonio = 1;
+let tipoAtaqueDemonio = 'horizontal';
 let reproduccionesRisaPesadilla = 0;
 let papaNoelX = -96;
 let papaNoelY = 28;
@@ -71,6 +80,18 @@ let pasoMusica = 0;
 const duracionTransicionEscenario = 3;
 const duracionEtapaNoche = 60;
 const duracionEntradaPapaNoel = 3.6;
+const duracionLlegadaDemonio = 2.8;
+const duracionTransformacionDemonio = 2.2;
+const duracionCombateDemonio = 30;
+const duracionAvisoEmbestida = 0.55;
+const duracionDesvanecimientoDemonio = 0.22;
+const duracionExplosionDemonio = 3;
+const duracionCargaExplosionDemonio = 2.35;
+const velocidadEmbestidaDemonio = 1150;
+const velocidadAscensoDemonio = 390;
+const anchoDemonioEmbestida = 140;
+const escalaDemonioEmbestida = 0.72;
+const margenColisionDemonio = 8;
 const duracionAmagoRegalo = 0.75;
 const probabilidadAmagoRegalo = 0.35;
 const probabilidadDobleRegalo = 0.25;
@@ -78,6 +99,17 @@ const tiempoEntreRegalosDobles = 0.82;
 const aumentoMaximoVelocidadRegaloEtapa = 0.2;
 const aumentoMaximoDobleEtapa = 0.2;
 const reduccionMaximaIntervaloEtapa = 0.25;
+const gravedadReno = 1050;
+const impulsoReboteReno = 450;
+const intervaloMinimoEntreRenos = 2.5;
+const etapasPorTecla = {
+    Digit1: 1,
+    Numpad1: 1,
+    Digit2: 2,
+    Numpad2: 2,
+    Digit3: 3,
+    Numpad3: 3
+};
 const capasArbol = [
     { proporcion: 0.42, y: 0, alto: 16 },
     { proporcion: 0.68, y: 12, alto: 17 },
@@ -339,7 +371,11 @@ function iniciarMusica() {
         const ahora = contextoAudio.currentTime;
         const esPesadilla = escenario !== 'dia';
 
-        if (esPesadilla) {
+        if (esPesadilla && etapaNocturnaActual >= 2) {
+            tocarTono(43, 0.92, 'sawtooth', 0.09, ahora, 35);
+            tocarTono(47, 0.82, 'square', 0.045, ahora + 0.05, 71);
+            tocarTono(61, 0.62, 'sawtooth', 0.04, ahora + 0.12, 42);
+        } else if (esPesadilla) {
             tocarTono(48, 1.05, 'sawtooth', 0.07, ahora, 42);
             tocarTono(50, 1, 'triangle', 0.05, ahora + 0.04, 45);
         } else {
@@ -357,7 +393,9 @@ function iniciarMusica() {
         temporizadorMusica = window.setTimeout(
             reproducirPaso,
             esPesadilla
-                ? (pasoMusica % 2 === 0 ? 1450 : 1250)
+                ? (etapaNocturnaActual >= 2
+                    ? 850
+                    : (pasoMusica % 2 === 0 ? 1450 : 1250))
                 : 190
         );
     }
@@ -424,6 +462,22 @@ function mostrarCapa(etiqueta, titulo, descripcion, accion) {
     capaJuego.hidden = false;
 }
 
+function obtenerParteEtapaDos() {
+    if (etapaNocturnaActual !== 2) {
+        return 0;
+    }
+
+    if (escenario === 'transicion-dia') {
+        return 3;
+    }
+
+    const tiempoNoche = Math.min(tiempoEscenario, duracionEtapaNoche - 0.001);
+    return Math.min(
+        3,
+        Math.floor(tiempoNoche / (duracionEtapaNoche / 3)) + 1
+    );
+}
+
 function actualizarEstadoEscenario() {
     if (estado !== 'corriendo') {
         return;
@@ -432,25 +486,49 @@ function actualizarEstadoEscenario() {
     if (escenario === 'transicion-noche' || escenario === 'transicion-dia') {
         estadoPartida.textContent = 'CAMBIO DE ESCENARIO';
     } else if (escenario === 'noche') {
+        if (etapaNocturnaActual === 3) {
+            estadoPartida.textContent = faseDemonio === 'aviso'
+                ? 'ETAPA 3 · ¡PELIGRO!'
+                : 'ETAPA 3 · DEMONIO';
+            return;
+        }
         const segundosRestantes = Math.ceil(duracionEtapaNoche - tiempoEscenario);
-        estadoPartida.textContent = `NOCHE: ${segundosRestantes}s`;
+        const parteEtapaDos = obtenerParteEtapaDos();
+        estadoPartida.textContent = parteEtapaDos
+            ? `NOCHE 2 · FURIA ${parteEtapaDos}/3: ${segundosRestantes}s`
+            : `NOCHE ${etapaNocturnaActual}: ${segundosRestantes}s`;
     } else {
         estadoPartida.textContent = 'EN CARRERA';
     }
 }
 
-function iniciarTransicionNoche() {
+function iniciarTransicionNoche(etapaForzada) {
     escenario = 'transicion-noche';
     tiempoEscenario = 0;
+    if (etapaForzada) {
+        etapaNocturnaActual = etapaForzada;
+        proximoUmbralEtapa = puntosExtra + 500;
+    } else {
+        etapaNocturnaActual = Math.min(etapaNocturnaActual + 1, 3);
+        proximoUmbralEtapa += 500;
+    }
     reproduccionesRisaPesadilla = 0;
     faseSanta = 'oculto';
+    faseDemonio = 'oculto';
+    tiempoFaseDemonio = 0;
+    tiempoCombateDemonio = 0;
     papaNoelX = 120;
     papaNoelY = 176;
     escalaPapaNoel = 0.28;
-    proximoUmbralEtapa += 500;
     obstaculos = [];
     tiempoHastaObstaculo = 0.25;
-    anuncioJuego.textContent = '¡500 puntos extra por romper árboles navideños! Cae la noche.';
+    anuncioJuego.textContent = etapaForzada
+        ? `Atajo activado: etapa ${etapaNocturnaActual}.`
+        : (etapaNocturnaActual === 3
+            ? '¡La furia de Papá Noel lo transforma en un demonio!'
+            : (etapaNocturnaActual === 2
+                ? '¡Papá Noel vuelve furioso! Prepárate para los renos.'
+                : '¡500 puntos extra por romper árboles navideños! Cae la noche.'));
     efectoTransicionPesadilla();
     actualizarEstadoEscenario();
 }
@@ -466,6 +544,229 @@ function iniciarTransicionDia() {
     anuncioJuego.textContent = 'Papá Noel se despide y vuelve el día.';
     efectoTransicionPesadilla();
     actualizarEstadoEscenario();
+}
+
+function iniciarEntradaDemonio() {
+    faseDemonio = 'llegando';
+    tiempoFaseDemonio = 0;
+    obstaculos = [];
+    personaje.x = Math.min(personaje.x, ancho - anchoPersonaje);
+    personaje.y = suelo - altoPersonaje;
+    personaje.velocidadY = 0;
+    personaje.enSuelo = true;
+    anuncioJuego.textContent = '¡Papá Noel se acerca furioso desde el fondo!';
+}
+
+function devolverPersonajeAlInicio() {
+    personaje.x = 112;
+    personaje.y = suelo - altoPersonaje;
+    personaje.velocidadY = 0;
+    personaje.enSuelo = true;
+}
+
+function iniciarExplosionDemonio() {
+    faseDemonio = 'explosion';
+    tiempoFaseDemonio = 0;
+    devolverPersonajeAlInicio();
+    anuncioJuego.textContent = '¡El demonio explota de rabia!';
+    efectoChoque();
+}
+
+function reiniciarCicloEtapaTres() {
+    detenerRisaPesadilla();
+    escenario = 'dia';
+    tiempoEscenario = 0;
+    etapaNocturnaActual = 0;
+    faseSanta = 'oculto';
+    faseDemonio = 'oculto';
+    tiempoFaseDemonio = 0;
+    tiempoCombateDemonio = 0;
+    tiempoHastaAtaqueDemonio = 0;
+    obstaculos = [];
+    particulas = [];
+    tiempoHastaObstaculo = 0.45;
+    proximoUmbralEtapa = puntosExtra + 500;
+    devolverPersonajeAlInicio();
+    papaNoelX = -anchoPapaNoel;
+    anuncioJuego.textContent = 'El demonio desapareció. Comienza un nuevo ciclo de día y noche.';
+    actualizarEstadoEscenario();
+}
+
+function actualizarDemonio(delta) {
+    if (faseDemonio === 'oculto') {
+        return;
+    }
+
+    if (faseDemonio === 'llegando') {
+        tiempoFaseDemonio += delta;
+        personaje.x += (
+            ancho / 2 - anchoPersonaje / 2 - personaje.x
+        ) * Math.min(delta * 3, 1);
+        if (tiempoFaseDemonio >= duracionLlegadaDemonio) {
+            faseDemonio = 'transformando';
+            tiempoFaseDemonio = 0;
+            anuncioJuego.textContent = '¡Papá Noel se transforma en un demonio!';
+        }
+        return;
+    }
+
+    if (faseDemonio === 'transformando') {
+        tiempoFaseDemonio += delta;
+        personaje.x += (
+            ancho / 2 - anchoPersonaje / 2 - personaje.x
+        ) * Math.min(delta * 3, 1);
+        if (tiempoFaseDemonio >= duracionTransformacionDemonio) {
+            faseDemonio = 'flotando';
+            tiempoFaseDemonio = 0;
+            tiempoCombateDemonio = 0;
+            tiempoHastaAtaqueDemonio = 1.4;
+            anuncioJuego.textContent = 'El demonio flota sobre el centro. ¡Prepárate para saltar!';
+        }
+        return;
+    }
+
+    if (
+        faseDemonio === 'flotando'
+        || faseDemonio === 'aviso'
+        || faseDemonio === 'desvaneciendose'
+        || faseDemonio === 'embestida'
+        || faseDemonio === 'embestidaDiagonal'
+    ) {
+        tiempoCombateDemonio += delta;
+        if (tiempoCombateDemonio >= duracionCombateDemonio) {
+            iniciarExplosionDemonio();
+            return;
+        }
+    }
+
+    tiempoFaseDemonio += delta;
+
+    if (faseDemonio === 'flotando') {
+        tiempoHastaAtaqueDemonio -= delta;
+        if (tiempoHastaAtaqueDemonio <= 0) {
+            direccionEmbestidaDemonio = Math.random() < 0.5 ? 1 : -1;
+            tiempoFaseDemonio = 0;
+            tipoAtaqueDemonio = Math.random() < 0.5 ? 'horizontal' : 'diagonal';
+            if (tipoAtaqueDemonio === 'horizontal') {
+                faseDemonio = 'aviso';
+                anuncioJuego.textContent = direccionEmbestidaDemonio > 0
+                    ? '¡Peligro a la izquierda! Salta cuando el demonio embista.'
+                    : '¡Peligro a la derecha! Salta cuando el demonio embista.';
+            } else {
+                faseDemonio = 'desvaneciendose';
+                anuncioJuego.textContent = 'El demonio desaparece...';
+            }
+        }
+    } else if (faseDemonio === 'aviso' && tiempoFaseDemonio >= duracionAvisoEmbestida) {
+        faseDemonio = 'embestida';
+        tiempoFaseDemonio = 0;
+        demonioEmbestidaX = direccionEmbestidaDemonio > 0
+            ? -anchoDemonioEmbestida
+            : ancho + anchoDemonioEmbestida;
+        anuncioJuego.textContent = '¡Embestida! ¡Salta para esquivarlo!';
+    } else if (
+        faseDemonio === 'desvaneciendose'
+        && tiempoFaseDemonio >= duracionDesvanecimientoDemonio
+    ) {
+        faseDemonio = 'embestidaDiagonal';
+        tiempoFaseDemonio = 0;
+        demonioEmbestidaX = direccionEmbestidaDemonio > 0
+            ? -anchoDemonioEmbestida
+            : ancho + anchoDemonioEmbestida;
+        demonioEmbestidaY = suelo - 28;
+    } else if (faseDemonio === 'embestida') {
+        demonioEmbestidaX += direccionEmbestidaDemonio
+            * velocidadEmbestidaDemonio
+            * delta;
+
+        const personajeIzquierda = personaje.x + 4;
+        const personajeDerecha = personaje.x + anchoPersonaje - 4;
+        const personajeArriba = personaje.y + 5;
+        const personajeAbajo = personaje.y + altoPersonaje - 4;
+        const demonioIzquierda = demonioEmbestidaX
+            + anchoDemonioEmbestida / 2
+            - 68 * escalaDemonioEmbestida
+            - margenColisionDemonio;
+        const demonioDerecha = demonioEmbestidaX
+            + anchoDemonioEmbestida / 2
+            + 69 * escalaDemonioEmbestida
+            + margenColisionDemonio;
+        const demonioArriba = suelo - 143
+            - 19 * escalaDemonioEmbestida
+            - margenColisionDemonio;
+        const demonioAbajo = suelo - 143
+            + 133 * escalaDemonioEmbestida
+            + margenColisionDemonio;
+        if (
+            personajeDerecha > demonioIzquierda
+            && personajeIzquierda < demonioDerecha
+            && personajeAbajo > demonioArriba
+            && personajeArriba < demonioAbajo
+        ) {
+            terminarPartida('El demonio te rozó durante la embestida.');
+            return;
+        }
+
+        if (
+            (
+                direccionEmbestidaDemonio > 0
+                && demonioEmbestidaX > ancho
+            )
+            || (
+                direccionEmbestidaDemonio < 0
+                && demonioEmbestidaX + anchoDemonioEmbestida < 0
+            )
+        ) {
+            faseDemonio = 'flotando';
+            tiempoFaseDemonio = 0;
+            tiempoHastaAtaqueDemonio = 0.9 + Math.random() * 0.6;
+        }
+    } else if (faseDemonio === 'embestidaDiagonal') {
+        demonioEmbestidaX += direccionEmbestidaDemonio
+            * velocidadEmbestidaDemonio
+            * delta;
+        demonioEmbestidaY -= velocidadAscensoDemonio * delta;
+
+        const personajeIzquierda = personaje.x + 4;
+        const personajeDerecha = personaje.x + anchoPersonaje - 4;
+        const demonioIzquierda = demonioEmbestidaX
+            + anchoDemonioEmbestida / 2
+            - 68 * escalaDemonioEmbestida
+            - margenColisionDemonio;
+        const demonioDerecha = demonioEmbestidaX
+            + anchoDemonioEmbestida / 2
+            + 69 * escalaDemonioEmbestida
+            + margenColisionDemonio;
+        if (
+            !personaje.enSuelo
+            && personajeDerecha > demonioIzquierda
+            && personajeIzquierda < demonioDerecha
+        ) {
+            terminarPartida('Saltaste durante la embestida diagonal del demonio.');
+            return;
+        }
+
+        if (
+            (
+                direccionEmbestidaDemonio > 0
+                && demonioEmbestidaX > ancho
+            )
+            || (
+                direccionEmbestidaDemonio < 0
+                && demonioEmbestidaX + anchoDemonioEmbestida < 0
+            )
+            || demonioEmbestidaY + 100 < 0
+        ) {
+            faseDemonio = 'flotando';
+            tiempoFaseDemonio = 0;
+            tiempoHastaAtaqueDemonio = 0.9 + Math.random() * 0.6;
+        }
+    } else if (
+        faseDemonio === 'explosion'
+        && tiempoFaseDemonio >= duracionExplosionDemonio
+    ) {
+        reiniciarCicloEtapaTres();
+    }
 }
 
 function iniciarEntradaPapaNoel() {
@@ -505,9 +806,12 @@ function actualizarPapaNoel(delta) {
     tiempoFaseSanta += delta;
 
     if (faseSanta === 'mirando' && tiempoFaseSanta >= 0.8) {
-        faseSanta = 'riendo';
+        faseSanta = etapaNocturnaActual === 2 ? 'lanzando' : 'riendo';
         tiempoFaseSanta = 0;
-        anuncioJuego.textContent = 'Papá Noel se ríe: ¡jo, jo, jo!';
+        tiempoHastaObstaculo = 0.35;
+        anuncioJuego.textContent = etapaNocturnaActual === 2
+            ? '¡Papá Noel furioso lanza renos! Observa si caen o rebotan.'
+            : 'Papá Noel se ríe: ¡jo, jo, jo!';
     } else if (faseSanta === 'riendo' && tiempoFaseSanta >= 2.2) {
         faseSanta = 'lanzando';
         tiempoFaseSanta = 0;
@@ -528,24 +832,34 @@ function actualizarEscenario(delta) {
     tiempoEscenario += delta;
 
     if (escenario === 'transicion-noche') {
-        if (
-            tiempoEscenario >= duracionTransicionEscenario / 2
-            && faseSanta === 'oculto'
-        ) {
-            iniciarEntradaPapaNoel();
-            reproducirRisaPesadilla();
+        if (tiempoEscenario >= duracionTransicionEscenario / 2) {
+            if (etapaNocturnaActual === 3 && faseDemonio === 'oculto') {
+                iniciarEntradaDemonio();
+            } else if (etapaNocturnaActual !== 3 && faseSanta === 'oculto') {
+                iniciarEntradaPapaNoel();
+                reproducirRisaPesadilla();
+            }
         }
-        if (faseSanta === 'entrada') {
+        if (etapaNocturnaActual !== 3 && faseSanta === 'entrada') {
             actualizarPapaNoel(delta);
         }
         if (tiempoEscenario >= duracionTransicionEscenario) {
             escenario = 'noche';
             tiempoEscenario = 0;
-            anuncioJuego.textContent = 'Cae la noche. ¡Mira quién aparece!';
+            anuncioJuego.textContent = etapaNocturnaActual === 3
+                ? 'Etapa 3: el suelo se detuvo. ¡Esquiva las embestidas!'
+                : (etapaNocturnaActual === 2
+                    ? 'Etapa 2: su furia crecerá en tres partes y sus renos irán más rápido.'
+                    : 'Etapa 1: Papá Noel prepara sus regalos.');
         }
     } else if (escenario === 'noche') {
-        actualizarPapaNoel(delta);
-        if (tiempoEscenario >= duracionEtapaNoche) {
+        if (etapaNocturnaActual !== 3) {
+            actualizarPapaNoel(delta);
+        }
+        if (
+            etapaNocturnaActual !== 3
+            && tiempoEscenario >= duracionEtapaNoche
+        ) {
             iniciarTransicionDia();
         }
     } else if (escenario === 'transicion-dia') {
@@ -575,8 +889,12 @@ function iniciarPartida() {
     puntosExtra = 0;
     escenario = 'dia';
     tiempoEscenario = 0;
+    etapaNocturnaActual = 0;
     tiempoFaseSanta = 0;
     faseSanta = 'oculto';
+    faseDemonio = 'oculto';
+    tiempoFaseDemonio = 0;
+    tiempoCombateDemonio = 0;
     papaNoelX = -anchoPapaNoel;
     papaNoelY = 28;
     escalaPapaNoel = 1;
@@ -593,6 +911,16 @@ function iniciarPartida() {
     anuncioJuego.textContent = 'La carrera comenzó. ¡Salta los árboles!';
     lienzo.focus({ preventScroll: true });
     activarAudioPartida(true);
+}
+
+function activarEtapaDesdeAtajo(etapa) {
+    if (estado === 'pausado') {
+        continuarPartida();
+    } else if (estado !== 'corriendo') {
+        iniciarPartida();
+    }
+
+    iniciarTransicionNoche(etapa);
 }
 
 function pausarPartida() {
@@ -623,16 +951,21 @@ function continuarPartida() {
     activarAudioPartida(false);
 }
 
-function terminarPartida() {
+function terminarPartida(motivo) {
     detenerMusica();
     estado = 'terminado';
+    if (etapaNocturnaActual === 3) {
+        devolverPersonajeAlInicio();
+    }
     botonPausa.disabled = true;
     botonSaltar.disabled = true;
     estadoPartida.textContent = 'FIN DE LA CARRERA';
     efectoChoque();
 
     const puntajeFinal = Math.floor(puntajeActual());
-    let descripcion = `Recorriste ${formatearPuntaje(puntajeFinal)} puntos.`;
+    let descripcion = motivo
+        ? `${motivo} Recorriste ${formatearPuntaje(puntajeFinal)} puntos.`
+        : `Recorriste ${formatearPuntaje(puntajeFinal)} puntos.`;
 
     if (puntajeFinal > record) {
         record = puntajeFinal;
@@ -655,7 +988,7 @@ function saltar() {
         return;
     }
 
-    personaje.velocidadY = -660;
+    personaje.velocidadY = etapaNocturnaActual === 3 ? -860 : -660;
     personaje.enSuelo = false;
     efectoSalto();
 
@@ -756,6 +1089,61 @@ function generarRegalo() {
         + (esDoble ? intervaloEntreRegalos + 0.35 : 0);
 }
 
+function generarReno() {
+    const tipoReno = Math.random() < 0.5 ? 'quieto' : 'rebotador';
+    const parteEtapaDos = obtenerParteEtapaDos();
+    const anchoReno = 74;
+    const altoReno = 52;
+    const posicionInicialX = papaNoelX + 42;
+    const multiplicadorVelocidad = 1.35 + (parteEtapaDos - 1) * 0.15;
+    const rebotesPermitidos = 1 + Math.floor(Math.random() * 2);
+    const velocidadInicialVertical = tipoReno === 'rebotador'
+        ? 120 + Math.random() * 60
+        : 0;
+    const distanciaHastaSuelo = Math.max(
+        0,
+        suelo - (papaNoelY + 82 + altoReno)
+    );
+    const tiempoCaida = tipoReno === 'rebotador'
+        ? (
+            Math.sqrt(
+                velocidadInicialVertical ** 2
+                + 2 * gravedadReno * distanciaHastaSuelo
+            ) - velocidadInicialVertical
+        ) / gravedadReno
+        : 0;
+    const tiempoEntreRebotes = 2 * impulsoReboteReno / gravedadReno;
+    const tiempoHastaCruceAlto = tiempoCaida
+        + (rebotesPermitidos - 0.5) * tiempoEntreRebotes;
+    const centroJugador = personaje.x + anchoPersonaje / 2;
+    const velocidadParaCruzarSobreJugador = (
+        posicionInicialX + anchoReno / 2 - centroJugador
+    ) / tiempoHastaCruceAlto;
+    const velocidadAvance = tipoReno === 'rebotador'
+        ? Math.min(780, velocidadParaCruzarSobreJugador)
+        : Math.min(780, velocidad * multiplicadorVelocidad);
+    const reno = {
+        x: posicionInicialX,
+        y: papaNoelY + 82,
+        ancho: anchoReno,
+        alto: altoReno,
+        reno: true,
+        tipoReno,
+        velocidadHorizontal: tipoReno === 'rebotador' ? velocidadAvance : 0,
+        velocidadAvance,
+        velocidadY: velocidadInicialVertical,
+        rebotes: 0,
+        rebotesPermitidos,
+        enSuelo: false
+    };
+
+    obstaculos.push(reno);
+    tiempoHastaObstaculo = intervaloMinimoEntreRenos + Math.random() * 0.35;
+    anuncioJuego.textContent = tipoReno === 'quieto'
+        ? '¡Reno caído! Salta para evitarlo.'
+        : `¡Reno lanzado en diagonal con ${rebotesPermitidos} rebote(s)! Quédate en el suelo.`;
+}
+
 function destruirArbolNavideno(arbol) {
     const posicionX = arbol.x + arbol.ancho / 2;
     const posicionY = suelo - arbol.alto / 2;
@@ -795,7 +1183,13 @@ function hayColision(obstaculo) {
         && personajeArriba < abajo
     );
 
-    if (obstaculo.regalo) {
+    if (obstaculo.reno && obstaculo.tipoReno === 'rebotador') {
+        return !personaje.enSuelo
+            && personajeDerecha > obstaculo.x + 4
+            && personajeIzquierda < obstaculo.x + obstaculo.ancho - 4;
+    }
+
+    if (obstaculo.regalo || obstaculo.reno) {
         return seSuperpone(
             obstaculo.x + 4,
             obstaculo.x + obstaculo.ancho - 4,
@@ -832,17 +1226,27 @@ function actualizar(delta) {
 
     tiempoTranscurrido += delta;
     velocidad = Math.min(300 + distancia * 0.42, 560);
-    desplazamiento += velocidad * delta;
-    distancia += velocidad * delta / 30;
+    if (etapaNocturnaActual !== 3) {
+        desplazamiento += velocidad * delta;
+        distancia += velocidad * delta / 30;
+    }
     tiempoAnimacion += delta;
     actualizarEscenario(delta);
+    if (etapaNocturnaActual === 3) {
+        actualizarDemonio(delta);
+        if (estado !== 'corriendo') {
+            return;
+        }
+    }
     tiempoHastaObstaculo -= delta;
 
-    if (tiempoHastaObstaculo <= 0) {
+    if (etapaNocturnaActual !== 3 && tiempoHastaObstaculo <= 0) {
         if (escenario === 'dia') {
             generarArbol();
         } else if (escenario === 'noche' && faseSanta === 'lanzando') {
-            if (Math.random() < probabilidadAmagoRegalo) {
+            if (etapaNocturnaActual === 2) {
+                generarReno();
+            } else if (Math.random() < probabilidadAmagoRegalo) {
                 faseSanta = 'amagando';
                 tiempoFaseSanta = 0;
                 tiempoHastaObstaculo = duracionAmagoRegalo;
@@ -869,18 +1273,30 @@ function actualizar(delta) {
     }
 
     obstaculos.forEach((obstaculo) => {
-        const velocidadObstaculo = obstaculo.regalo
+        const velocidadObstaculo = obstaculo.regalo || obstaculo.reno
             ? obstaculo.velocidadHorizontal
             : velocidad;
         obstaculo.x -= velocidadObstaculo * delta;
 
-        if (obstaculo.regalo && !obstaculo.enSuelo) {
-            obstaculo.velocidadY += 900 * delta;
+        if ((obstaculo.regalo || obstaculo.reno) && !obstaculo.enSuelo) {
+            obstaculo.velocidadY += (obstaculo.reno ? gravedadReno : 900) * delta;
             obstaculo.y += obstaculo.velocidadY * delta;
             if (obstaculo.y + obstaculo.alto >= suelo) {
                 obstaculo.y = suelo - obstaculo.alto;
-                obstaculo.velocidadY = 0;
-                obstaculo.enSuelo = true;
+                if (obstaculo.reno) {
+                    obstaculo.velocidadHorizontal = obstaculo.velocidadAvance;
+                }
+                if (
+                    obstaculo.reno
+                    && obstaculo.tipoReno === 'rebotador'
+                    && obstaculo.rebotes < obstaculo.rebotesPermitidos
+                ) {
+                    obstaculo.rebotes += 1;
+                    obstaculo.velocidadY = -impulsoReboteReno;
+                } else {
+                    obstaculo.velocidadY = 0;
+                    obstaculo.enSuelo = true;
+                }
             }
         }
     });
@@ -964,6 +1380,88 @@ function dibujarFondoDia() {
     }
 }
 
+function dibujarOjoRojoFondo() {
+    const duracionParpadeo = 0.24;
+    const tiempoParpadeo = tiempoAnimacion % 4.5;
+    const cierreParpadeo = tiempoParpadeo < duracionParpadeo
+        ? Math.sin(Math.PI * tiempoParpadeo / duracionParpadeo)
+        : 0;
+    contexto.save();
+    contexto.globalAlpha = 0.96;
+    contexto.shadowColor = '#ff1c35';
+    contexto.shadowBlur = 22;
+    contexto.fillStyle = '#510b1c';
+    contexto.beginPath();
+    contexto.moveTo(742, 54);
+    contexto.lineTo(756, 41);
+    contexto.lineTo(779, 36);
+    contexto.lineTo(802, 41);
+    contexto.lineTo(816, 54);
+    contexto.lineTo(802, 67);
+    contexto.lineTo(779, 72);
+    contexto.lineTo(756, 67);
+    contexto.closePath();
+    contexto.fill();
+    contexto.shadowBlur = 0;
+    contexto.fillStyle = '#f2d8ca';
+    contexto.beginPath();
+    contexto.moveTo(750, 54);
+    contexto.lineTo(764, 46);
+    contexto.lineTo(779, 43);
+    contexto.lineTo(794, 46);
+    contexto.lineTo(808, 54);
+    contexto.lineTo(794, 62);
+    contexto.lineTo(779, 65);
+    contexto.lineTo(764, 62);
+    contexto.closePath();
+    contexto.fill();
+    contexto.fillStyle = '#ec2435';
+    contexto.beginPath();
+    contexto.ellipse(779, 54, 11, 13, 0, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = '#160912';
+    contexto.fillRect(776, 42, 6, 24);
+    if (cierreParpadeo > 0) {
+        contexto.fillStyle = '#8c1222';
+        contexto.fillRect(
+            750,
+            54 - 11 * cierreParpadeo,
+            58,
+            22 * cierreParpadeo
+        );
+    }
+    contexto.restore();
+}
+
+function dibujarRayosFondoDemonio() {
+    const rayos = [
+        [[752, 67], [726, 91], [739, 104], [707, 135], [720, 151]],
+        [[769, 72], [754, 99], [768, 114], [746, 143]],
+        [[791, 72], [807, 96], [794, 111], [821, 137], [810, 154]],
+        [[806, 65], [836, 87], [822, 106], [854, 128], [842, 149]],
+        [[743, 51], [711, 46], [697, 61], [674, 54]],
+        [[815, 50], [849, 44], [861, 59], [888, 49]],
+        [[778, 37], [770, 17], [784, 3]],
+        [[760, 40], [744, 20], [750, 0]]
+    ];
+    const intensidad = 0.55 + Math.max(0, Math.sin(tiempoAnimacion * 24)) * 0.4;
+    contexto.save();
+    contexto.strokeStyle = `rgba(255, 42, 61, ${intensidad})`;
+    contexto.lineWidth = 3;
+    rayos.forEach((rayo) => {
+        contexto.beginPath();
+        rayo.forEach(([x, y], indice) => {
+            if (indice === 0) {
+                contexto.moveTo(x, y);
+            } else {
+                contexto.lineTo(x, y);
+            }
+        });
+        contexto.stroke();
+    });
+    contexto.restore();
+}
+
 function dibujarFondoNoche() {
     contexto.fillStyle = '#101a36';
     contexto.fillRect(0, 0, ancho, alto);
@@ -976,11 +1474,18 @@ function dibujarFondoNoche() {
         contexto.fillRect(estrella.x, estrella.y, estrella.tamano, estrella.tamano);
     });
 
-    contexto.fillStyle = '#f6e6ae';
-    contexto.fillRect(758, 42, 42, 42);
-    contexto.fillStyle = '#101a36';
-    contexto.fillRect(746, 32, 34, 36);
-    contexto.fillRect(754, 32, 28, 8);
+    if (etapaNocturnaActual === 3) {
+        dibujarOjoRojoFondo();
+        if (faseDemonio === 'transformando') {
+            dibujarRayosFondoDemonio();
+        }
+    } else {
+        contexto.fillStyle = '#f6e6ae';
+        contexto.fillRect(758, 42, 42, 42);
+        contexto.fillStyle = '#101a36';
+        contexto.fillRect(746, 32, 34, 36);
+        contexto.fillRect(754, 32, 28, 8);
+    }
 
     contexto.fillStyle = '#243653';
     contexto.fillRect(0, 200, 190, 25);
@@ -1195,8 +1700,52 @@ function dibujarRegalo(regalo) {
     }
 }
 
+function dibujarReno(reno) {
+    contexto.save();
+    contexto.translate(reno.x, reno.y);
+    contexto.scale(1.5, 1.5);
+    const x = 0;
+    const y = 0;
+
+    contexto.fillStyle = '#704a32';
+    contexto.fillRect(x + 7, y + 13, 27, 13);
+    contexto.fillRect(x + 29, y + 7, 9, 14);
+    contexto.fillStyle = '#8c6040';
+    contexto.fillRect(x + 33, y + 4, 13, 11);
+    contexto.fillRect(x + 42, y + 9, 7, 4);
+    contexto.fillStyle = '#251f22';
+    contexto.fillRect(x + 37, y + 7, 3, 3);
+    contexto.fillStyle = '#d7b76f';
+    contexto.fillRect(x + 36, y, 2, 6);
+    contexto.fillRect(x + 33, y + 1, 4, 2);
+    contexto.fillRect(x + 40, y - 2, 2, 7);
+    contexto.fillRect(x + 41, y + 1, 4, 2);
+
+    if (reno.tipoReno === 'quieto') {
+        contexto.fillStyle = '#704a32';
+        contexto.fillRect(x + 11, y + 5, 4, 11);
+        contexto.fillRect(x + 25, y + 4, 4, 12);
+        contexto.fillRect(x + 18, y + 26, 4, 7);
+        contexto.fillStyle = '#f2e7d2';
+        contexto.fillRect(x + 36, y + 10, 2, 2);
+        contexto.fillRect(x + 41, y + 10, 2, 2);
+        contexto.fillStyle = '#a5202b';
+        contexto.fillRect(x + 37, y + 9, 2, 4);
+        contexto.fillRect(x + 40, y + 9, 2, 4);
+    } else {
+        contexto.fillStyle = '#704a32';
+        contexto.fillRect(x + 11, y + 24, 4, 10);
+        contexto.fillRect(x + 27, y + 24, 4, 10);
+        contexto.fillRect(x + 19, y + 23, 4, 9);
+    }
+
+    contexto.restore();
+}
+
 function dibujarObstaculo(obstaculo) {
-    if (obstaculo.regalo) {
+    if (obstaculo.reno) {
+        dibujarReno(obstaculo);
+    } else if (obstaculo.regalo) {
         dibujarRegalo(obstaculo);
     } else {
         dibujarArbol(obstaculo);
@@ -1265,6 +1814,262 @@ function dibujarTrineoYRenos() {
     contexto.restore();
 }
 
+function dibujarPapaEnojadoEtapaTres(centroX, arriba, escala, opacidad) {
+    contexto.save();
+    contexto.globalAlpha = opacidad;
+    contexto.translate(centroX, arriba);
+    contexto.scale(escala, escala);
+
+    contexto.shadowColor = '#f02632';
+    contexto.shadowBlur = 18;
+    contexto.fillStyle = '#811b2b';
+    contexto.fillRect(-39, 54, 78, 70);
+    contexto.fillRect(-30, 112, 60, 12);
+    contexto.fillStyle = '#25202b';
+    contexto.fillRect(-39, 76, 78, 9);
+    contexto.fillStyle = '#f3c45f';
+    contexto.fillRect(-5, 76, 10, 10);
+
+    contexto.shadowBlur = 0;
+    contexto.fillStyle = '#e98e76';
+    contexto.fillRect(-29, 0, 58, 53);
+    contexto.fillStyle = '#f5eee0';
+    contexto.fillRect(-31, 31, 62, 33);
+    contexto.fillRect(-25, 55, 50, 15);
+    contexto.fillRect(-18, 66, 36, 10);
+
+    contexto.fillStyle = '#54101c';
+    contexto.fillRect(-22, 12, 17, 5);
+    contexto.fillRect(5, 12, 17, 5);
+    contexto.fillStyle = '#ff1c2a';
+    contexto.fillRect(-19, 20, 10, 8);
+    contexto.fillRect(9, 20, 10, 8);
+    contexto.fillStyle = '#180810';
+    contexto.fillRect(-15, 21, 4, 7);
+    contexto.fillRect(13, 21, 4, 7);
+    contexto.fillStyle = '#3a0c15';
+    contexto.fillRect(-9, 38, 18, 10);
+    contexto.fillStyle = '#f1ded2';
+    contexto.fillRect(-6, 39, 5, 3);
+    contexto.fillRect(2, 39, 5, 3);
+
+    contexto.save();
+    contexto.translate(-2, 9);
+    contexto.rotate(-0.42);
+    contexto.fillStyle = '#b11f34';
+    contexto.fillRect(-30, -30, 58, 28);
+    contexto.fillRect(-16, -53, 38, 28);
+    contexto.fillRect(9, -60, 14, 11);
+    contexto.fillStyle = '#f5eee0';
+    contexto.fillRect(-35, -7, 68, 11);
+    contexto.fillRect(10, -62, 11, 12);
+    contexto.restore();
+    contexto.restore();
+}
+
+function dibujarDemonioEtapaTres(centroX, arriba, escala) {
+    const parpadeo = Math.floor(tiempoAnimacion * 14) % 2;
+    contexto.save();
+    contexto.translate(centroX, arriba + Math.sin(tiempoAnimacion * 2.4) * 4);
+    contexto.scale(escala, escala);
+
+    contexto.shadowColor = '#ff291f';
+    contexto.shadowBlur = 22;
+    contexto.fillStyle = '#9b1727';
+    contexto.fillRect(-58, 26 + parpadeo * 5, 14, 38);
+    contexto.fillRect(-68, 51, 10, 24);
+    contexto.fillRect(-53, 87, 12, 34);
+    contexto.fillRect(44, 35, 14, 44);
+    contexto.fillRect(58, 62, 11, 27);
+    contexto.fillRect(43, 99 - parpadeo * 4, 12, 28);
+    contexto.fillStyle = '#ff8b32';
+    contexto.fillRect(-53, 38, 8, 24);
+    contexto.fillRect(-61, 58, 7, 16);
+    contexto.fillRect(-47, 94, 7, 20);
+    contexto.fillRect(48, 47, 8, 27);
+    contexto.fillRect(60, 68, 6, 18);
+    contexto.fillRect(46, 105, 7, 18);
+
+    contexto.shadowBlur = 0;
+    contexto.fillStyle = '#611321';
+    contexto.beginPath();
+    contexto.moveTo(-34, 8);
+    contexto.lineTo(-45, -19);
+    contexto.lineTo(-22, -4);
+    contexto.lineTo(-17, 15);
+    contexto.closePath();
+    contexto.fill();
+    contexto.beginPath();
+    contexto.moveTo(34, 8);
+    contexto.lineTo(45, -19);
+    contexto.lineTo(22, -4);
+    contexto.lineTo(17, 15);
+    contexto.closePath();
+    contexto.fill();
+    contexto.fillStyle = '#f49a3d';
+    contexto.fillRect(-35, -9, 8, 18);
+    contexto.fillRect(27, -9, 8, 18);
+
+    contexto.fillStyle = '#31202a';
+    contexto.fillRect(-37, 5, 74, 65);
+    contexto.fillStyle = '#a92735';
+    contexto.fillRect(-28, 12, 56, 49);
+    contexto.fillStyle = '#3a0b17';
+    contexto.fillRect(-22, 22, 17, 7);
+    contexto.fillRect(5, 22, 17, 7);
+    contexto.fillStyle = '#ff1728';
+    contexto.fillRect(-19, 32, 12, 9);
+    contexto.fillRect(7, 32, 12, 9);
+    contexto.fillStyle = '#fff0d6';
+    contexto.fillRect(-15, 33, 4, 7);
+    contexto.fillRect(11, 33, 4, 7);
+
+    contexto.fillStyle = '#36222b';
+    contexto.fillRect(-43, 59, 86, 70);
+    contexto.fillStyle = '#a52232';
+    contexto.fillRect(-34, 67, 68, 52);
+    contexto.fillStyle = '#f1e4dc';
+    contexto.fillRect(-25, 56, 50, 16);
+    contexto.fillRect(-18, 71, 36, 12);
+    contexto.fillStyle = '#17131c';
+    contexto.fillRect(-9, 52, 18, 13);
+    contexto.fillStyle = '#f3c45f';
+    contexto.fillRect(-5, 69, 10, 10);
+    contexto.fillStyle = '#611321';
+    contexto.fillRect(-29, 121, 21, 12);
+    contexto.fillRect(8, 121, 21, 12);
+    contexto.restore();
+}
+
+function dibujarAdvertenciaDemonio() {
+    const x = direccionEmbestidaDemonio > 0 ? 34 : ancho - 104;
+    const y = suelo - 145;
+    contexto.fillStyle = 'rgba(25, 5, 14, 0.82)';
+    contexto.fillRect(x - 9, y - 10, 88, 98);
+    contexto.fillStyle = '#ff2439';
+    contexto.beginPath();
+    contexto.moveTo(x + 34, y);
+    contexto.lineTo(x + 70, y + 66);
+    contexto.lineTo(x - 2, y + 66);
+    contexto.closePath();
+    contexto.fill();
+    contexto.fillStyle = '#fff0d6';
+    contexto.fillRect(x + 30, y + 18, 8, 29);
+    contexto.fillRect(x + 30, y + 52, 8, 8);
+    contexto.fillStyle = '#ff8b32';
+    if (direccionEmbestidaDemonio > 0) {
+        contexto.fillRect(x + 75, y + 34, 15, 7);
+        contexto.fillRect(x + 84, y + 26, 7, 23);
+    } else {
+        contexto.fillRect(x - 20, y + 34, 15, 7);
+        contexto.fillRect(x - 20, y + 26, 7, 23);
+    }
+}
+
+function dibujarExplosionDemonio(progreso, centroY) {
+    const radio = 24 + progreso * 178;
+    const centroX = ancho / 2;
+    contexto.save();
+    contexto.globalAlpha = 1 - progreso * 0.72;
+    contexto.fillStyle = '#e92e28';
+    contexto.beginPath();
+    contexto.arc(centroX, centroY, radio, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = '#ff9d35';
+    contexto.beginPath();
+    contexto.arc(centroX, centroY, radio * 0.64, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = '#fff0b0';
+    contexto.beginPath();
+    contexto.arc(centroX, centroY, radio * 0.28, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.restore();
+}
+
+function dibujarJefeEtapaTres() {
+    if (faseDemonio === 'oculto') {
+        return;
+    }
+
+    if (faseDemonio === 'llegando') {
+        const progreso = Math.min(tiempoFaseDemonio / duracionLlegadaDemonio, 1);
+        const acercamiento = progreso * progreso * (3 - 2 * progreso);
+        dibujarPapaEnojadoEtapaTres(
+            ancho / 2,
+            175 - acercamiento * 100,
+            0.3 + acercamiento * 0.95,
+            0.55 + acercamiento * 0.45
+        );
+    } else if (faseDemonio === 'transformando') {
+        const progreso = Math.min(
+            tiempoFaseDemonio / duracionTransformacionDemonio,
+            1
+        );
+        if (progreso < 0.28 && Math.floor(tiempoFaseDemonio * 12) % 2 === 0) {
+            dibujarPapaEnojadoEtapaTres(ancho / 2, 75, 1.25, 0.9);
+        } else {
+            dibujarDemonioEtapaTres(ancho / 2, 70, 1.25);
+        }
+    } else if (faseDemonio === 'flotando') {
+        dibujarDemonioEtapaTres(ancho / 2, 40, 1.05);
+    } else if (faseDemonio === 'desvaneciendose') {
+        contexto.save();
+        contexto.globalAlpha = Math.max(
+            0,
+            1 - tiempoFaseDemonio / duracionDesvanecimientoDemonio
+        );
+        dibujarDemonioEtapaTres(ancho / 2, 40, 1.05);
+        contexto.restore();
+    } else if (faseDemonio === 'aviso') {
+        dibujarAdvertenciaDemonio();
+    } else if (faseDemonio === 'embestida') {
+        dibujarDemonioEtapaTres(
+            demonioEmbestidaX + anchoDemonioEmbestida / 2,
+            suelo - 143,
+            escalaDemonioEmbestida
+        );
+    } else if (faseDemonio === 'embestidaDiagonal') {
+        dibujarDemonioEtapaTres(
+            demonioEmbestidaX + anchoDemonioEmbestida / 2,
+            demonioEmbestidaY,
+            escalaDemonioEmbestida
+        );
+    } else if (faseDemonio === 'explosion') {
+        const progresoCarga = Math.min(
+            tiempoFaseDemonio / duracionCargaExplosionDemonio,
+            1
+        );
+        const intensidadVibracion = 1 + progresoCarga * 10;
+        const vibracionX = Math.sin(tiempoFaseDemonio * 78) * intensidadVibracion;
+        const vibracionY = Math.cos(tiempoFaseDemonio * 91) * intensidadVibracion * 0.28;
+        const arriba = 40 - progresoCarga * 30 + vibracionY;
+        const centroExplosionY = arriba + 102;
+
+        if (tiempoFaseDemonio < duracionCargaExplosionDemonio) {
+            dibujarDemonioEtapaTres(
+                ancho / 2 + vibracionX,
+                arriba,
+                1.05
+            );
+        } else {
+            const progresoExplosion = Math.min(
+                (tiempoFaseDemonio - duracionCargaExplosionDemonio)
+                    / (duracionExplosionDemonio - duracionCargaExplosionDemonio),
+                1
+            );
+            contexto.save();
+            contexto.globalAlpha = 1 - progresoExplosion * 0.75;
+            dibujarDemonioEtapaTres(
+                ancho / 2 + vibracionX,
+                arriba,
+                1.05
+            );
+            contexto.restore();
+            dibujarExplosionDemonio(progresoExplosion, centroExplosionY);
+        }
+    }
+}
+
 function dibujarPapaNoel() {
     if (
         (
@@ -1272,14 +2077,23 @@ function dibujarPapaNoel() {
             && escenario !== 'transicion-noche'
             && escenario !== 'transicion-dia'
         )
-        || faseSanta === 'oculto'
     ) {
+        return;
+    }
+
+    if (etapaNocturnaActual === 3) {
+        dibujarJefeEtapaTres();
+        return;
+    }
+
+    if (faseSanta === 'oculto') {
         return;
     }
 
     dibujarTrineoYRenos();
     const mirandoIzquierda = faseSanta !== 'entrada';
     const escala = escalaPapaNoel;
+    const parteFuria = obtenerParteEtapaDos();
 
     contexto.save();
     if (mirandoIzquierda) {
@@ -1288,6 +2102,11 @@ function dibujarPapaNoel() {
     } else {
         contexto.translate(papaNoelX, papaNoelY);
         contexto.scale(escala, escala);
+    }
+
+    if (parteFuria >= 2) {
+        contexto.shadowColor = parteFuria === 3 ? '#ff142b' : '#b91d2b';
+        contexto.shadowBlur = parteFuria === 3 ? 14 : 7;
     }
 
     contexto.fillStyle = '#a52e3b';
@@ -1309,7 +2128,9 @@ function dibujarPapaNoel() {
     contexto.fillRect(29, 40, 4, 4);
     contexto.fillRect(46, 40, 4, 4);
 
-    contexto.fillStyle = '#efbd91';
+    contexto.fillStyle = parteFuria === 3
+        ? '#e08b7b'
+        : (parteFuria === 2 ? '#e9a084' : '#efbd91');
     contexto.fillRect(23, 11, 32, 27);
     contexto.fillStyle = '#e4a77f';
     contexto.fillRect(19, 20, 5, 10);
@@ -1330,7 +2151,31 @@ function dibujarPapaNoel() {
     contexto.fillRect(49, 0, 7, 7);
 
     contexto.fillStyle = '#352832';
-    if (faseSanta === 'riendo') {
+    if (parteFuria) {
+        contexto.fillStyle = parteFuria === 3 ? '#31040b' : '#56111b';
+        contexto.fillRect(27, 16, 13, 4);
+        contexto.fillRect(43, 16, 13, 4);
+        contexto.fillRect(36, 18, 5, 3);
+        contexto.fillRect(43, 18, 5, 3);
+        contexto.fillStyle = parteFuria === 3 ? '#ff0922' : '#fa303a';
+        contexto.fillRect(29, 21, 8, 6);
+        contexto.fillRect(45, 21, 8, 6);
+        contexto.fillStyle = '#210a12';
+        contexto.fillRect(32, 22, 3, 5);
+        contexto.fillRect(48, 22, 3, 5);
+        contexto.fillStyle = parteFuria === 3 ? '#3d0710' : '#61151f';
+        contexto.fillRect(35, 32, parteFuria === 3 ? 17 : 15, parteFuria === 3 ? 9 : 6);
+        contexto.fillStyle = '#fff0d6';
+        contexto.fillRect(37, 33, 4, 2);
+        contexto.fillRect(45, 33, 4, 2);
+        if (parteFuria === 3) {
+            contexto.fillStyle = '#e83d45';
+            contexto.fillRect(41, 38, 6, 2);
+            contexto.fillStyle = '#ff4a38';
+            contexto.fillRect(19, 9, 4, 6);
+            contexto.fillRect(55, 7, 4, 7);
+        }
+    } else if (faseSanta === 'riendo') {
         contexto.fillRect(29, 21, 8, 3);
         contexto.fillRect(44, 21, 8, 3);
         contexto.fillStyle = '#73313b';
@@ -1393,6 +2238,14 @@ function dibujarPapaNoel() {
         contexto.fillRect(60, 35, 16, 7);
         contexto.fillStyle = '#e9b18b';
         contexto.fillRect(72, 34, 8, 7);
+    } else if (faseSanta === 'retirada' && parteFuria === 3) {
+        contexto.fillStyle = '#b92d3a';
+        contexto.fillRect(58, 35, 19, 8);
+        contexto.fillStyle = '#e9b18b';
+        contexto.fillRect(73, 31, 12, 11);
+        contexto.fillRect(77, 18, 5, 16);
+        contexto.fillRect(73, 28, 4, 8);
+        contexto.fillRect(82, 29, 4, 7);
     }
     contexto.restore();
 
@@ -1492,6 +2345,13 @@ window.addEventListener('keydown', (evento) => {
         return;
     }
 
+    const etapaSolicitada = etapasPorTecla[evento.code];
+    if (etapaSolicitada && !evento.repeat) {
+        evento.preventDefault();
+        activarEtapaDesdeAtajo(etapaSolicitada);
+        return;
+    }
+
     if (!['Space', 'ArrowUp', 'KeyW'].includes(evento.code) || evento.repeat) {
         return;
     }
@@ -1520,7 +2380,7 @@ document.addEventListener('visibilitychange', () => {
 mostrarCapa(
     'AVENTURA DE PIXELES',
     '¿Listo para correr?',
-    'Corre por el bosque y salta los árboles. Algunos son navideños y dan puntos extra al romperlos: cada 500 puntos extra comienza la etapa nocturna de Papá Noel. Después de un minuto, vuelve el día.',
+    'Empiezas de día con árboles normales y navideños. Esquiva los normales y salta sobre los navideños para romperlos y sumar puntos. Reúne 500 puntos extra para avanzar de etapa. En etapa 3, salta al comenzar el ataque avisado; quédate en el suelo si desaparece sin aviso. Pulsa 1, 2 o 3 para iniciar una etapa.',
     'Empezar carrera'
 );
 window.requestAnimationFrame(fotograma);
