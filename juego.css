@@ -149,9 +149,10 @@ a {
 
 .juego-presentacion > div:first-child > p:last-child {
     max-width: 620px;
-    margin: 12px 0 0;
+    margin: 8px 0 0;
     color: #52665a;
-    font-size: 1.05rem;
+    font-size: 0.98rem;
+    line-height: 1.4;
 }
 
 .insignia-juego {
@@ -519,6 +520,12 @@ body:has(#modo-oscuro-juego:checked) .icono-instruccion {
         align-items: flex-start;
     }
 
+    .juego-presentacion > div:first-child > p:last-child {
+        max-width: 34ch;
+        margin-top: 6px;
+        font-size: 0.88rem;
+    }
+
     .insignia-juego {
         display: none;
     }
@@ -539,11 +546,12 @@ body:has(#modo-oscuro-juego:checked) .icono-instruccion {
     }
 
     .capa-juego {
-        padding: 10px;
+        padding: 4px;
     }
 
     .tarjeta-mensaje {
-        padding: 14px;
+        width: min(320px, 100%);
+        padding: 10px;
     }
 
     .tarjeta-mensaje > p:not(.etiqueta-juego) {
@@ -592,6 +600,27 @@ body:has(#modo-oscuro-juego:checked) .icono-instruccion {
         max-width: 85px;
         padding: 6px;
         letter-spacing: 0;
+    }
+
+    .tarjeta-mensaje {
+        padding: 7px;
+        border-width: 2px;
+    }
+
+    .tarjeta-mensaje .etiqueta-juego,
+    .tarjeta-mensaje > p:not(.etiqueta-juego) {
+        display: none;
+    }
+
+    .tarjeta-mensaje h2 {
+        margin: 0 0 7px;
+        font-size: 1rem;
+    }
+
+    .boton-principal {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 0.78rem;
     }
 }
 

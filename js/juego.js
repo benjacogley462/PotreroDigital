@@ -26,6 +26,9 @@ const botonAudio = document.querySelector('#boton-audio');
 const anuncioJuego = document.querySelector('#anuncio-juego');
 const audioRisaPesadilla = document.querySelector('#audio-risa-pesadilla');
 const ConstructorAudio = window.AudioContext || window.webkitAudioContext;
+const audioPistaEtapaDos = new Audio('imagenes/stage-two-rock.mp3');
+const audioPistaEtapaTres = new Audio('imagenes/stage-three-hard-times.mp3');
+const audioDerrotaDemonio = new Audio('imagenes/demon-defeat.mp3');
 
 if (!contexto) {
     mensajeDescripcion.textContent = 'Este navegador no pudo iniciar el área de juego.';
@@ -76,6 +79,16 @@ let audioActivado = Boolean(ConstructorAudio);
 let temporizadorMusica = null;
 let temporizadorInicioMusica = null;
 let pasoMusica = 0;
+let audioMusicaActiva = null;
+
+[
+    audioPistaEtapaDos,
+    audioPistaEtapaTres,
+    audioDerrotaDemonio
+].forEach((audio) => {
+    audio.preload = 'none';
+    audio.volume = audio === audioDerrotaDemonio ? 0.72 : 0.38;
+});
 
 const duracionTransicionEscenario = 3;
 const duracionEtapaNoche = 60;
@@ -128,17 +141,17 @@ const estrellasNoche = [
 ];
 
 const notasMusica = [
-    523.25, 659.25, 783.99, null,
-    698.46, 659.25, 587.33, null,
-    523.25, 659.25, 783.99, null,
-    880, 783.99, 659.25, null
+    659.25, 783.99, 880, null,
+    783.99, 659.25, 587.33, null,
+    659.25, 880, 987.77, 783.99,
+    698.46, 587.33, 523.25, null
 ];
 
 const notasBajo = [
-    130.81, null, null, null,
-    174.61, null, null, null,
-    196, null, null, null,
-    174.61, null, null, null
+    130.81, null, 130.81, null,
+    164.81, null, 164.81, null,
+    196, null, 164.81, null,
+    146.83, null, 130.81, null
 ];
 
 if (audioRisaPesadilla) {
@@ -190,6 +203,51 @@ function puntajeActual() {
     return distancia + puntosExtra;
 }
 
+function reproducirAudio(audio, reiniciar) {
+    if (!audioActivado) {
+        return;
+    }
+
+    if (reiniciar) {
+        audio.currentTime = 0;
+    }
+    const reproduccion = audio.play();
+    if (reproduccion) {
+        reproduccion.catch((error) => {
+            if (error.name !== 'AbortError') {
+                mostrarErrorAudio(error);
+            }
+        });
+    }
+}
+
+function detenerJingleArbol(arbol) {
+    if (!arbol.audioNavideno) {
+        return;
+    }
+
+    arbol.audioNavideno.pause();
+    arbol.audioNavideno.currentTime = 0;
+    arbol.audioNavideno = null;
+}
+
+function detenerJinglesArboles() {
+    obstaculos.forEach(detenerJingleArbol);
+}
+
+function iniciarJingleArbol(arbol) {
+    if (!audioActivado || arbol.audioNavideno) {
+        return;
+    }
+
+    const audio = new Audio('imagenes/jingle-bells-tree.mp3');
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.volume = 0.35;
+    arbol.audioNavideno = audio;
+    reproducirAudio(audio, true);
+}
+
 function detenerRisaPesadilla() {
     if (!audioRisaPesadilla) {
         return;
@@ -217,7 +275,7 @@ function reproducirRisaPesadilla() {
     }
 }
 
-function detenerMusica() {
+function detenerMusicaFondo() {
     if (temporizadorMusica !== null) {
         window.clearTimeout(temporizadorMusica);
         temporizadorMusica = null;
@@ -228,8 +286,19 @@ function detenerMusica() {
         temporizadorInicioMusica = null;
     }
 
-    detenerRisaPesadilla();
+    if (audioMusicaActiva) {
+        audioMusicaActiva.pause();
+        audioMusicaActiva = null;
+    }
     pasoMusica = 0;
+}
+
+function detenerMusica() {
+    detenerMusicaFondo();
+    detenerRisaPesadilla();
+    detenerJinglesArboles();
+    audioDerrotaDemonio.pause();
+    audioDerrotaDemonio.currentTime = 0;
 }
 
 function mostrarErrorAudio(error) {
@@ -292,17 +361,18 @@ function tocarTono(frecuencia, duracion, onda, volumen, inicio, frecuenciaFinal)
 
 function efectoInicio() {
     const ahora = contextoAudio.currentTime;
-    tocarTono(523.25, 0.1, 'square', 0.08, ahora);
-    tocarTono(659.25, 0.1, 'square', 0.08, ahora + 0.09);
-    tocarTono(783.99, 0.16, 'square', 0.08, ahora + 0.18);
+    tocarTono(523.25, 0.12, 'triangle', 0.07, ahora);
+    tocarTono(659.25, 0.12, 'square', 0.055, ahora + 0.1);
+    tocarTono(783.99, 0.18, 'triangle', 0.07, ahora + 0.2);
 }
 
 function efectoSalto() {
-    tocarTono(380, 0.14, 'square', 0.1, undefined, 760);
+    tocarTono(360, 0.13, 'triangle', 0.085, undefined, 720);
+    tocarTono(720, 0.07, 'square', 0.035, undefined, 960);
 }
 
 function efectoAterrizaje() {
-    tocarTono(180, 0.08, 'triangle', 0.05, undefined, 105);
+    tocarTono(145, 0.11, 'triangle', 0.055, undefined, 78);
 }
 
 function efectoChoque() {
@@ -311,8 +381,8 @@ function efectoChoque() {
     }
 
     const ahora = contextoAudio.currentTime;
-    tocarTono(270, 0.24, 'sawtooth', 0.1, ahora, 65);
-    tocarTono(145, 0.16, 'triangle', 0.06, ahora, 75);
+    tocarTono(230, 0.28, 'sawtooth', 0.085, ahora, 52);
+    tocarTono(110, 0.24, 'triangle', 0.075, ahora + 0.02, 48);
 }
 
 function efectoArbolNavideno() {
@@ -321,8 +391,9 @@ function efectoArbolNavideno() {
     }
 
     const ahora = contextoAudio.currentTime;
-    tocarTono(880, 0.08, 'square', 0.08, ahora);
-    tocarTono(1174.66, 0.13, 'square', 0.08, ahora + 0.07);
+    tocarTono(880, 0.09, 'sine', 0.08, ahora);
+    tocarTono(1174.66, 0.15, 'sine', 0.085, ahora + 0.065);
+    tocarTono(1567.98, 0.18, 'triangle', 0.045, ahora + 0.13);
 }
 
 function efectoTransicionPesadilla() {
@@ -353,11 +424,44 @@ function efectoTransicionPesadilla() {
 
 function iniciarMusica() {
     if (
-        temporizadorMusica !== null ||
         !contextoAudio ||
         !audioActivado ||
         estado !== 'corriendo'
     ) {
+        return;
+    }
+
+    const pistaSolicitada = escenario !== 'dia' && etapaNocturnaActual === 2
+        ? audioPistaEtapaDos
+        : (escenario !== 'dia' && etapaNocturnaActual === 3
+            ? audioPistaEtapaTres
+            : null);
+
+    if (pistaSolicitada) {
+        if (temporizadorMusica !== null) {
+            window.clearTimeout(temporizadorMusica);
+            temporizadorMusica = null;
+        }
+        if (audioMusicaActiva !== pistaSolicitada) {
+            if (audioMusicaActiva) {
+                audioMusicaActiva.pause();
+                audioMusicaActiva.currentTime = 0;
+            }
+            audioMusicaActiva = pistaSolicitada;
+            audioMusicaActiva.loop = true;
+            reproducirAudio(audioMusicaActiva, true);
+        } else if (audioMusicaActiva.paused) {
+            reproducirAudio(audioMusicaActiva, false);
+        }
+        return;
+    }
+
+    if (audioMusicaActiva) {
+        audioMusicaActiva.pause();
+        audioMusicaActiva.currentTime = 0;
+        audioMusicaActiva = null;
+    }
+    if (temporizadorMusica !== null) {
         return;
     }
 
@@ -369,34 +473,20 @@ function iniciarMusica() {
         }
 
         const ahora = contextoAudio.currentTime;
-        const esPesadilla = escenario !== 'dia';
-
-        if (esPesadilla && etapaNocturnaActual >= 2) {
-            tocarTono(43, 0.92, 'sawtooth', 0.09, ahora, 35);
-            tocarTono(47, 0.82, 'square', 0.045, ahora + 0.05, 71);
-            tocarTono(61, 0.62, 'sawtooth', 0.04, ahora + 0.12, 42);
-        } else if (esPesadilla) {
-            tocarTono(48, 1.05, 'sawtooth', 0.07, ahora, 42);
-            tocarTono(50, 1, 'triangle', 0.05, ahora + 0.04, 45);
-        } else {
-            const nota = notasMusica[pasoMusica];
-            const bajo = notasBajo[pasoMusica];
-            if (nota !== null) {
-                tocarTono(nota, 0.14, 'square', 0.06, ahora);
-            }
-            if (bajo !== null) {
-                tocarTono(bajo, 0.28, 'triangle', 0.045, ahora);
-            }
+        const nota = notasMusica[pasoMusica];
+        const bajo = notasBajo[pasoMusica];
+        const esNocheEtapaUno = escenario !== 'dia' && etapaNocturnaActual === 1;
+        if (nota !== null) {
+            tocarTono(nota, 0.16, 'square', 0.055, ahora);
+        }
+        if (bajo !== null) {
+            tocarTono(bajo, 0.31, 'triangle', 0.04, ahora);
         }
 
         pasoMusica = (pasoMusica + 1) % notasMusica.length;
         temporizadorMusica = window.setTimeout(
             reproducirPaso,
-            esPesadilla
-                ? (etapaNocturnaActual >= 2
-                    ? 850
-                    : (pasoMusica % 2 === 0 ? 1450 : 1250))
-                : 190
+            esNocheEtapaUno ? 230 : 190
         );
     }
 
@@ -451,6 +541,7 @@ function cambiarAudio() {
         }
     } else if (estado === 'corriendo') {
         activarAudioPartida(false);
+        obstaculos.forEach(iniciarJingleArbol);
     }
 }
 
@@ -517,6 +608,7 @@ function iniciarTransicionNoche(etapaForzada) {
     faseDemonio = 'oculto';
     tiempoFaseDemonio = 0;
     tiempoCombateDemonio = 0;
+    detenerJinglesArboles();
     papaNoelX = 120;
     papaNoelY = 176;
     escalaPapaNoel = 0.28;
@@ -528,13 +620,15 @@ function iniciarTransicionNoche(etapaForzada) {
             ? '¡La furia de Papá Noel lo transforma en un demonio!'
             : (etapaNocturnaActual === 2
                 ? '¡Papá Noel vuelve furioso! Prepárate para los renos.'
-                : '¡500 puntos extra por romper árboles navideños! Cae la noche.'));
+                : '¡Salta sobre los árboles navideños para avanzar!'));
     efectoTransicionPesadilla();
+    iniciarMusica();
     actualizarEstadoEscenario();
 }
 
 function iniciarTransicionDia() {
     detenerRisaPesadilla();
+    detenerJinglesArboles();
     escenario = 'transicion-dia';
     tiempoEscenario = 0;
     faseSanta = 'retirada';
@@ -543,6 +637,7 @@ function iniciarTransicionDia() {
     tiempoHastaObstaculo = 0.25;
     anuncioJuego.textContent = 'Papá Noel se despide y vuelve el día.';
     efectoTransicionPesadilla();
+    iniciarMusica();
     actualizarEstadoEscenario();
 }
 
@@ -569,6 +664,8 @@ function iniciarExplosionDemonio() {
     tiempoFaseDemonio = 0;
     devolverPersonajeAlInicio();
     anuncioJuego.textContent = '¡El demonio explota de rabia!';
+    detenerMusicaFondo();
+    reproducirAudio(audioDerrotaDemonio, true);
     efectoChoque();
 }
 
@@ -589,6 +686,7 @@ function reiniciarCicloEtapaTres() {
     devolverPersonajeAlInicio();
     papaNoelX = -anchoPapaNoel;
     anuncioJuego.textContent = 'El demonio desapareció. Comienza un nuevo ciclo de día y noche.';
+    iniciarMusica();
     actualizarEstadoEscenario();
 }
 
@@ -870,6 +968,7 @@ function actualizarEscenario(delta) {
             faseSanta = 'oculto';
             tiempoHastaObstaculo = 0.45;
             anuncioJuego.textContent = 'Volvió el día. Los árboles regresan al sendero.';
+            iniciarMusica();
         }
     }
 
@@ -908,7 +1007,7 @@ function iniciarPartida() {
     botonSaltar.disabled = false;
     botonPausa.textContent = 'Pausar';
     capaJuego.hidden = true;
-    anuncioJuego.textContent = 'La carrera comenzó. ¡Salta los árboles!';
+    anuncioJuego.textContent = 'La carrera comenzó. ¡Salta los árboles navideños!';
     lienzo.focus({ preventScroll: true });
     activarAudioPartida(true);
 }
@@ -949,6 +1048,7 @@ function continuarPartida() {
     anuncioJuego.textContent = 'La carrera continúa.';
     ultimoFotograma = performance.now();
     activarAudioPartida(false);
+    obstaculos.forEach(iniciarJingleArbol);
 }
 
 function terminarPartida(motivo) {
@@ -1014,12 +1114,16 @@ function generarArbol() {
         ? 88 + Math.floor(Math.random() * 13)
         : 64 + Math.floor(Math.random() * 34);
 
-    obstaculos.push({
+    const arbol = {
         x: ancho + 20,
         ancho: anchoArbol,
         alto: altoArbol,
         navideno
-    });
+    };
+    obstaculos.push(arbol);
+    if (navideno) {
+        iniciarJingleArbol(arbol);
+    }
 
     const intervaloBase = 1.45 - dificultad * 0.4;
     const variacionIntervalo = 0.4 - dificultad * 0.15;
@@ -1149,6 +1253,7 @@ function destruirArbolNavideno(arbol) {
     const posicionY = suelo - arbol.alto / 2;
     const colores = ['#e94f4f', '#f7d45b', '#68b86b', '#fff4d5'];
 
+    detenerJingleArbol(arbol);
     obstaculos = obstaculos.filter((otroArbol) => otroArbol !== arbol);
     puntosExtra += 50;
     marcadorDistancia.textContent = formatearPuntaje(puntajeActual());
@@ -1225,10 +1330,10 @@ function actualizar(delta) {
     }
 
     tiempoTranscurrido += delta;
-    velocidad = Math.min(300 + distancia * 0.42, 560);
+    velocidad = Math.min(300 + distancia * 0.3, 560);
+    distancia += velocidad * delta / 30;
     if (etapaNocturnaActual !== 3) {
         desplazamiento += velocidad * delta;
-        distancia += velocidad * delta / 30;
     }
     tiempoAnimacion += delta;
     actualizarEscenario(delta);
@@ -1300,7 +1405,15 @@ function actualizar(delta) {
             }
         }
     });
-    obstaculos = obstaculos.filter((obstaculo) => obstaculo.x + obstaculo.ancho > -10);
+    const obstaculosEnPantalla = [];
+    obstaculos.forEach((obstaculo) => {
+        if (obstaculo.x + obstaculo.ancho > -10) {
+            obstaculosEnPantalla.push(obstaculo);
+        } else {
+            detenerJingleArbol(obstaculo);
+        }
+    });
+    obstaculos = obstaculosEnPantalla;
 
     particulas.forEach((particula) => {
         particula.x += particula.velocidadX * delta;
@@ -2380,7 +2493,7 @@ document.addEventListener('visibilitychange', () => {
 mostrarCapa(
     'AVENTURA DE PIXELES',
     '¿Listo para correr?',
-    'Empiezas de día con árboles normales y navideños. Esquiva los normales y salta sobre los navideños para romperlos y sumar puntos. Reúne 500 puntos extra para avanzar de etapa. En etapa 3, salta al comenzar el ataque avisado; quédate en el suelo si desaparece sin aviso. Pulsa 1, 2 o 3 para iniciar una etapa.',
+    'Salta, esquiva y sobrevive a Santanas. Pulsa 1, 2 o 3 para probar una etapa.',
     'Empezar carrera'
 );
 window.requestAnimationFrame(fotograma);
