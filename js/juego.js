@@ -56,6 +56,7 @@ let escenario = 'dia';
 let tiempoEscenario = 0;
 let tiempoFaseSanta = 0;
 let faseSanta = 'oculto';
+let reproduccionesRisaPesadilla = 0;
 let papaNoelX = -96;
 let papaNoelY = 28;
 let escalaPapaNoel = 1;
@@ -67,10 +68,22 @@ let temporizadorMusica = null;
 let temporizadorInicioMusica = null;
 let pasoMusica = 0;
 
-const modoPruebaArbolesNavidenos = true;
 const duracionTransicionEscenario = 3;
 const duracionEtapaNoche = 60;
 const duracionEntradaPapaNoel = 3.6;
+const duracionAmagoRegalo = 0.75;
+const probabilidadAmagoRegalo = 0.35;
+const probabilidadDobleRegalo = 0.25;
+const tiempoEntreRegalosDobles = 0.82;
+const aumentoMaximoVelocidadRegaloEtapa = 0.2;
+const aumentoMaximoDobleEtapa = 0.2;
+const reduccionMaximaIntervaloEtapa = 0.25;
+const capasArbol = [
+    { proporcion: 0.42, y: 0, alto: 16 },
+    { proporcion: 0.68, y: 12, alto: 17 },
+    { proporcion: 0.86, y: 25, alto: 18 },
+    { proporcion: 1, y: 39, alto: 18 }
+];
 const anchoPapaNoel = 76;
 const altoPapaNoel = 88;
 const estrellasNoche = [
@@ -97,9 +110,19 @@ const notasBajo = [
 ];
 
 if (audioRisaPesadilla) {
-    audioRisaPesadilla.loop = true;
+    audioRisaPesadilla.loop = false;
     audioRisaPesadilla.preload = 'auto';
     audioRisaPesadilla.volume = 0.68;
+    audioRisaPesadilla.addEventListener('ended', () => {
+        if (
+            reproduccionesRisaPesadilla === 1
+            && audioActivado
+            && estado === 'corriendo'
+            && (escenario === 'transicion-noche' || escenario === 'noche')
+        ) {
+            reproducirRisaPesadilla();
+        }
+    });
 }
 
 marcadorRecord.textContent = formatearPuntaje(record);
@@ -149,10 +172,13 @@ function reproducirRisaPesadilla() {
         !audioRisaPesadilla
         || !audioActivado
         || !audioRisaPesadilla.paused
+        || reproduccionesRisaPesadilla >= 2
     ) {
         return;
     }
 
+    reproduccionesRisaPesadilla += 1;
+    audioRisaPesadilla.currentTime = 0;
     const reproduccion = audioRisaPesadilla.play();
     if (reproduccion) {
         reproduccion.catch(mostrarErrorAudio);
@@ -314,11 +340,6 @@ function iniciarMusica() {
         const esPesadilla = escenario !== 'dia';
 
         if (esPesadilla) {
-            if (escenario === 'transicion-noche' || escenario === 'noche') {
-                reproducirRisaPesadilla();
-            } else {
-                detenerRisaPesadilla();
-            }
             tocarTono(48, 1.05, 'sawtooth', 0.07, ahora, 42);
             tocarTono(50, 1, 'triangle', 0.05, ahora + 0.04, 45);
         } else {
@@ -421,6 +442,7 @@ function actualizarEstadoEscenario() {
 function iniciarTransicionNoche() {
     escenario = 'transicion-noche';
     tiempoEscenario = 0;
+    reproduccionesRisaPesadilla = 0;
     faseSanta = 'oculto';
     papaNoelX = 120;
     papaNoelY = 176;
@@ -441,7 +463,7 @@ function iniciarTransicionDia() {
     tiempoFaseSanta = 0;
     obstaculos = [];
     tiempoHastaObstaculo = 0.25;
-    anuncioJuego.textContent = 'Papá Noel se va enojado y vuelve el día.';
+    anuncioJuego.textContent = 'Papá Noel se despide y vuelve el día.';
     efectoTransicionPesadilla();
     actualizarEstadoEscenario();
 }
@@ -487,14 +509,14 @@ function actualizarPapaNoel(delta) {
         tiempoFaseSanta = 0;
         anuncioJuego.textContent = 'Papá Noel se ríe: ¡jo, jo, jo!';
     } else if (faseSanta === 'riendo' && tiempoFaseSanta >= 2.2) {
-        faseSanta = 'enojado';
-        tiempoFaseSanta = 0;
-        anuncioJuego.textContent = 'Papá Noel se enoja y prepara los regalos.';
-    } else if (faseSanta === 'enojado' && tiempoFaseSanta >= 1) {
         faseSanta = 'lanzando';
         tiempoFaseSanta = 0;
         tiempoHastaObstaculo = 0.35;
-        anuncioJuego.textContent = '¡Papá Noel lanza regalos! Esquívalos con un salto.';
+        anuncioJuego.textContent = 'Papá Noel prepara sus regalos. ¡Salta para esquivarlos!';
+    } else if (faseSanta === 'amagando' && tiempoFaseSanta >= duracionAmagoRegalo) {
+        faseSanta = 'lanzando';
+        tiempoFaseSanta = 0;
+        tiempoHastaObstaculo = 0.35 + Math.random() * 0.45;
     }
 }
 
@@ -650,9 +672,7 @@ function saltar() {
 
 function generarArbol() {
     const dificultad = Math.min(distancia / 1400, 1);
-    const probabilidadNavideno = modoPruebaArbolesNavidenos
-        ? 1
-        : 0.2 + dificultad * 0.15;
+    const probabilidadNavideno = 0.2 + dificultad * 0.15;
     const navideno = Math.random() < probabilidadNavideno;
     const anchoArbol = navideno
         ? 42 + Math.floor(Math.random() * 10)
@@ -673,22 +693,67 @@ function generarArbol() {
     tiempoHastaObstaculo = intervaloBase + Math.random() * variacionIntervalo;
 }
 
-function generarRegalo() {
+function crearRegalo(x, velocidadHorizontal) {
     const anchoRegalo = 36 + Math.floor(Math.random() * 9);
     const altoRegalo = 32 + Math.floor(Math.random() * 7);
-
-    obstaculos.push({
-        x: papaNoelX + 4,
+    const regalo = {
+        x,
         y: 28 + altoPapaNoel * 0.62,
         ancho: anchoRegalo,
         alto: altoRegalo,
         regalo: true,
+        velocidadHorizontal,
         velocidadY: 35,
         enSuelo: false
-    });
+    };
 
-    tiempoHastaObstaculo = Math.max(0.9, 1.35 - (velocidad - 300) / 1700)
-        + Math.random() * 0.35;
+    obstaculos.push(regalo);
+    return regalo;
+}
+
+function generarRegalo() {
+    const progresoEtapa = Math.max(
+        0,
+        Math.min(tiempoEscenario / duracionEtapaNoche, 1)
+    );
+    const aumentoVelocidad = progresoEtapa * aumentoMaximoVelocidadRegaloEtapa;
+    const posicionInicial = papaNoelX + 4;
+    const velocidadPrimerRegalo = velocidad
+        * (0.9 + Math.random() * 0.7 + aumentoVelocidad);
+    const primerRegalo = crearRegalo(posicionInicial, velocidadPrimerRegalo);
+    const probabilidadDobleActual = probabilidadDobleRegalo
+        + progresoEtapa * aumentoMaximoDobleEtapa;
+    const esDoble = Math.random() < probabilidadDobleActual;
+    let intervaloEntreRegalos = 0;
+
+    if (esDoble) {
+        const velocidadSegundoRegalo = velocidad
+            * (0.9 + Math.random() * 0.7 + aumentoVelocidad);
+        const posicionImpacto = personaje.x + anchoPersonaje - 10;
+        const tiempoHastaPrimerRegalo = Math.max(
+            0,
+            (primerRegalo.x - posicionImpacto) / primerRegalo.velocidadHorizontal
+        );
+        intervaloEntreRegalos = tiempoEntreRegalosDobles;
+        // Compensa las velocidades para que el segundo llegue tras un margen corto.
+        const posicionSegundoRegalo = posicionImpacto
+            + velocidadSegundoRegalo * (tiempoHastaPrimerRegalo + intervaloEntreRegalos);
+
+        crearRegalo(posicionSegundoRegalo, velocidadSegundoRegalo);
+        anuncioJuego.textContent = '¡Doble regalo! Prepárate para saltar dos veces.';
+    } else {
+        anuncioJuego.textContent = '¡Papá Noel lanza un regalo! Salta para esquivarlo.';
+    }
+
+    const intervaloBase = Math.max(
+        0.9,
+        1.35
+            - (velocidad - 300) / 1700
+            - progresoEtapa * reduccionMaximaIntervaloEtapa
+    );
+    tiempoHastaObstaculo = intervaloBase
+        + Math.random() * 0.35
+        + (esDoble ? intervaloEntreRegalos + 0.35 : 0);
 }
 
 function destruirArbolNavideno(arbol) {
@@ -719,28 +784,45 @@ function destruirArbolNavideno(arbol) {
 }
 
 function hayColision(obstaculo) {
-    const personajeIzquierda = personaje.x + 5;
-    const personajeDerecha = personaje.x + anchoPersonaje - 5;
-    const personajeArriba = personaje.y + 5;
-    const personajeAbajo = personaje.y + altoPersonaje - 2;
-    const obstaculoIzquierda = obstaculo.x + 5;
-    const obstaculoDerecha = obstaculo.x + obstaculo.ancho - 5;
-    const obstaculoArriba = obstaculo.regalo
-        ? obstaculo.y + 5
-        : suelo - obstaculo.alto + 8;
-    const obstaculoAbajo = obstaculo.regalo
-        ? obstaculo.y + obstaculo.alto
-        : suelo;
-    const colisionHorizontal = personajeDerecha > obstaculoIzquierda
-        && personajeIzquierda < obstaculoDerecha;
+    const personajeIzquierda = personaje.x + 7;
+    const personajeDerecha = personaje.x + anchoPersonaje - 7;
+    const personajeArriba = personaje.y + 7;
+    const personajeAbajo = personaje.y + altoPersonaje - 5;
+    const seSuperpone = (izquierda, derecha, arriba, abajo) => (
+        personajeDerecha > izquierda
+        && personajeIzquierda < derecha
+        && personajeAbajo > arriba
+        && personajeArriba < abajo
+    );
 
-    if (obstaculo.navideno && !personaje.enSuelo && colisionHorizontal) {
-        return true;
+    if (obstaculo.regalo) {
+        return seSuperpone(
+            obstaculo.x + 4,
+            obstaculo.x + obstaculo.ancho - 4,
+            obstaculo.y + 4,
+            obstaculo.y + obstaculo.alto - 4
+        );
     }
 
-    return colisionHorizontal
-        && personajeAbajo > obstaculoArriba
-        && personajeArriba < obstaculoAbajo;
+    const centro = obstaculo.x + obstaculo.ancho / 2;
+    const copa = suelo - obstaculo.alto + 13;
+    const colisionCopa = capasArbol.some((capa) => {
+        const anchoCapa = obstaculo.ancho * capa.proporcion;
+        return seSuperpone(
+            centro - anchoCapa / 2,
+            centro + anchoCapa / 2,
+            copa + capa.y,
+            copa + capa.y + capa.alto
+        );
+    });
+    const colisionTronco = seSuperpone(
+        centro - 5,
+        centro + 5,
+        copa + obstaculo.alto * 0.48,
+        suelo
+    );
+
+    return colisionCopa || colisionTronco;
 }
 
 function actualizar(delta) {
@@ -760,7 +842,14 @@ function actualizar(delta) {
         if (escenario === 'dia') {
             generarArbol();
         } else if (escenario === 'noche' && faseSanta === 'lanzando') {
-            generarRegalo();
+            if (Math.random() < probabilidadAmagoRegalo) {
+                faseSanta = 'amagando';
+                tiempoFaseSanta = 0;
+                tiempoHastaObstaculo = duracionAmagoRegalo;
+                anuncioJuego.textContent = 'Papá Noel amaga con lanzar un regalo.';
+            } else {
+                generarRegalo();
+            }
         } else {
             tiempoHastaObstaculo = 0.15;
         }
@@ -780,7 +869,10 @@ function actualizar(delta) {
     }
 
     obstaculos.forEach((obstaculo) => {
-        obstaculo.x -= velocidad * (obstaculo.regalo ? 1.2 : 1) * delta;
+        const velocidadObstaculo = obstaculo.regalo
+            ? obstaculo.velocidadHorizontal
+            : velocidad;
+        obstaculo.x -= velocidadObstaculo * delta;
 
         if (obstaculo.regalo && !obstaculo.enSuelo) {
             obstaculo.velocidadY += 900 * delta;
@@ -1044,12 +1136,11 @@ function dibujarArbol(arbol) {
     contexto.fillStyle = '#4c3627';
     contexto.fillRect(centro - 8, base - 5, 16, 5);
 
-    const capas = [
-        { ancho: arbol.ancho * 0.42, y: 0, alto: 16 },
-        { ancho: arbol.ancho * 0.68, y: 12, alto: 17 },
-        { ancho: arbol.ancho * 0.86, y: 25, alto: 18 },
-        { ancho: arbol.ancho, y: 39, alto: 18 }
-    ];
+    const capas = capasArbol.map((capa) => ({
+        ancho: arbol.ancho * capa.proporcion,
+        y: capa.y,
+        alto: capa.alto
+    }));
 
     capas.forEach((capa, indice) => {
         contexto.fillStyle = indice % 2 === 0 ? '#397b4e' : '#438b51';
@@ -1246,11 +1337,7 @@ function dibujarPapaNoel() {
         contexto.fillRect(36, 31, 12, 8);
         contexto.fillStyle = '#fff5dd';
         contexto.fillRect(38, 31, 8, 3);
-    } else if (
-        faseSanta === 'enojado'
-        || faseSanta === 'lanzando'
-        || faseSanta === 'retirada'
-    ) {
+    } else if (faseSanta === 'enojado') {
         contexto.fillRect(28, 19, 10, 3);
         contexto.fillRect(44, 19, 10, 3);
         contexto.fillStyle = '#73313b';
@@ -1286,7 +1373,22 @@ function dibujarPapaNoel() {
     contexto.fillRect(11, 63, 13, 2);
     contexto.fillRect(68, 58, 12, 2);
 
-    if (faseSanta === 'lanzando' && Math.floor(tiempoFaseSanta * 8) % 2 === 0) {
+    if (faseSanta === 'amagando') {
+        const brazoExtendido = Math.floor(tiempoFaseSanta * 8) % 2 === 0;
+        const cajaX = brazoExtendido ? 72 : 66;
+        contexto.fillStyle = '#b92d3a';
+        contexto.fillRect(brazoExtendido ? 60 : 55, 35, 19, 7);
+        contexto.fillStyle = '#e9b18b';
+        contexto.fillRect(brazoExtendido ? 72 : 67, 34, 8, 7);
+        contexto.fillStyle = '#d74343';
+        contexto.fillRect(cajaX, 27, 12, 12);
+        contexto.fillStyle = '#f6d45b';
+        contexto.fillRect(cajaX + 4, 27, 4, 12);
+        contexto.fillRect(cajaX, 31, 12, 3);
+    } else if (
+        faseSanta === 'lanzando'
+        && Math.floor(tiempoFaseSanta * 8) % 2 === 0
+    ) {
         contexto.fillStyle = '#b92d3a';
         contexto.fillRect(60, 35, 16, 7);
         contexto.fillStyle = '#e9b18b';
@@ -1418,7 +1520,7 @@ document.addEventListener('visibilitychange', () => {
 mostrarCapa(
     'AVENTURA DE PIXELES',
     '¿Listo para correr?',
-    'Rompe árboles navideños mientras saltas para sumar 50 puntos. Cada 500 puntos extra, Papá Noel trae una noche de regalos durante un minuto.',
+    'Corre por el bosque y salta los árboles. Algunos son navideños y dan puntos extra al romperlos: cada 500 puntos extra comienza la etapa nocturna de Papá Noel. Después de un minuto, vuelve el día.',
     'Empezar carrera'
 );
 window.requestAnimationFrame(fotograma);
