@@ -39,6 +39,43 @@ a {
     margin-bottom: 32px;
 }
 
+.control-modo-juego {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.boton-modo-juego {
+    padding: 8px 12px;
+    border: 2px solid #b5c9a1;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.68);
+    color: #315746;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.texto-modo-oscuro {
+    display: none;
+}
+
+#modo-oscuro-juego:checked + .boton-modo-juego .texto-modo-claro {
+    display: none;
+}
+
+#modo-oscuro-juego:checked + .boton-modo-juego .texto-modo-oscuro {
+    display: inline;
+}
+
+#modo-oscuro-juego:focus-visible + .boton-modo-juego {
+    outline: 3px solid #c79439;
+    outline-offset: 3px;
+}
+
 .volver-inicio {
     color: #315746;
     font-weight: 700;
@@ -359,6 +396,109 @@ button:disabled {
     color: #738174;
     font-size: 0.8rem;
     text-align: center;
+}
+
+body:has(#modo-oscuro-juego:checked) {
+    color-scheme: dark;
+    background: #101611;
+    color: #edf1e9;
+}
+
+body:has(#modo-oscuro-juego:checked) .volver-inicio,
+body:has(#modo-oscuro-juego:checked) .juego-presentacion h1,
+body:has(#modo-oscuro-juego:checked) .tarjeta-mensaje h2 {
+    color: #e5edcf;
+}
+
+body:has(#modo-oscuro-juego:checked) .volver-inicio:hover {
+    color: #fff1bd;
+}
+
+body:has(#modo-oscuro-juego:checked) .volver-inicio span,
+body:has(#modo-oscuro-juego:checked) .boton-modo-juego {
+    border-color: #66794e;
+    background: #26332a;
+    color: #f0dda0;
+}
+
+body:has(#modo-oscuro-juego:checked) .marca-juego,
+body:has(#modo-oscuro-juego:checked) .juego-presentacion > div:first-child > p:last-child,
+body:has(#modo-oscuro-juego:checked) .tarjeta-mensaje > p:not(.etiqueta-juego),
+body:has(#modo-oscuro-juego:checked) .instrucciones-juego p,
+body:has(#modo-oscuro-juego:checked) .ayuda-teclado {
+    color: #c5d0c4;
+}
+
+body:has(#modo-oscuro-juego:checked) .juego-presentacion h1 {
+    text-shadow: 3px 3px 0 #273a2c;
+}
+
+body:has(#modo-oscuro-juego:checked) .etiqueta-juego {
+    color: #d3dc98;
+}
+
+body:has(#modo-oscuro-juego:checked) .insignia-juego {
+    border-color: #7a7047;
+    background: #28291e;
+    box-shadow: 3px 3px 0 #171c16;
+    color: #e4d087;
+}
+
+body:has(#modo-oscuro-juego:checked) .tecla-flecha {
+    color: #f0dda0;
+}
+
+body:has(#modo-oscuro-juego:checked) .panel-juego {
+    border-color: #465e49;
+    background: #171f19;
+    box-shadow: 0 6px 0 #27392b, 0 16px 30px rgba(0, 0, 0, 0.35);
+}
+
+body:has(#modo-oscuro-juego:checked) .marcador {
+    border-bottom-color: #536b49;
+    background: #1c3025;
+}
+
+body:has(#modo-oscuro-juego:checked) .estado-partida {
+    border-color: #627650;
+    background: #27372a;
+    color: #dce8c9;
+}
+
+body:has(#modo-oscuro-juego:checked) .tarjeta-mensaje {
+    border-color: #53694c;
+    background: rgba(24, 32, 25, 0.97);
+    box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45);
+}
+
+body:has(#modo-oscuro-juego:checked) .controles-juego {
+    border-top-color: #344438;
+}
+
+body:has(#modo-oscuro-juego:checked) .boton-secundario {
+    border-color: #52624f;
+    background: #29372d;
+    color: #e1eadc;
+}
+
+body:has(#modo-oscuro-juego:checked) .boton-secundario:hover:not(:disabled) {
+    background: #36483a;
+}
+
+body:has(#modo-oscuro-juego:checked) .instrucciones-juego > div {
+    border-color: #465942;
+    background: rgba(29, 40, 31, 0.9);
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+body:has(#modo-oscuro-juego:checked) .instrucciones-juego strong {
+    color: #e5edcf;
+}
+
+body:has(#modo-oscuro-juego:checked) .icono-instruccion {
+    border-color: #687d54;
+    background: #344433;
+    color: #e1e9c4;
 }
 
 @media (max-width: 700px) {

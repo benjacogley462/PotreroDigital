@@ -67,6 +67,7 @@ let temporizadorMusica = null;
 let temporizadorInicioMusica = null;
 let pasoMusica = 0;
 
+const modoPruebaArbolesNavidenos = true;
 const duracionTransicionEscenario = 3;
 const duracionEtapaNoche = 60;
 const duracionEntradaPapaNoel = 3.6;
@@ -531,7 +532,7 @@ function actualizarEscenario(delta) {
             escenario = 'dia';
             tiempoEscenario = 0;
             faseSanta = 'oculto';
-            tiempoHastaObstaculo = 1.2;
+            tiempoHastaObstaculo = 0.45;
             anuncioJuego.textContent = 'Volvió el día. Los árboles regresan al sendero.';
         }
     }
@@ -545,7 +546,7 @@ function iniciarPartida() {
     distancia = 0;
     velocidad = 300;
     tiempoTranscurrido = 0;
-    tiempoHastaObstaculo = 1.2;
+    tiempoHastaObstaculo = 0.45;
     desplazamiento = 0;
     obstaculos = [];
     particulas = [];
@@ -649,14 +650,22 @@ function saltar() {
 
 function generarArbol() {
     const dificultad = Math.min(distancia / 1400, 1);
-    const anchoArbol = 42 + Math.floor(Math.random() * 10);
-    const altoArbol = 88 + Math.floor(Math.random() * 13);
+    const probabilidadNavideno = modoPruebaArbolesNavidenos
+        ? 1
+        : 0.2 + dificultad * 0.15;
+    const navideno = Math.random() < probabilidadNavideno;
+    const anchoArbol = navideno
+        ? 42 + Math.floor(Math.random() * 10)
+        : 36 + Math.floor(Math.random() * 20);
+    const altoArbol = navideno
+        ? 88 + Math.floor(Math.random() * 13)
+        : 64 + Math.floor(Math.random() * 34);
 
     obstaculos.push({
         x: ancho + 20,
         ancho: anchoArbol,
         alto: altoArbol,
-        navideno: true
+        navideno
     });
 
     const intervaloBase = 1.45 - dificultad * 0.4;
