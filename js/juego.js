@@ -649,20 +649,14 @@ function saltar() {
 
 function generarArbol() {
     const dificultad = Math.min(distancia / 1400, 1);
-    const probabilidadNavideno = 0.2 + dificultad * 0.15;
-    const navideno = Math.random() < probabilidadNavideno;
-    const anchoArbol = navideno
-        ? 42 + Math.floor(Math.random() * 10)
-        : 36 + Math.floor(Math.random() * 20);
-    const altoArbol = navideno
-        ? 88 + Math.floor(Math.random() * 13)
-        : 64 + Math.floor(Math.random() * 34);
+    const anchoArbol = 42 + Math.floor(Math.random() * 10);
+    const altoArbol = 88 + Math.floor(Math.random() * 13);
 
     obstaculos.push({
         x: ancho + 20,
         ancho: anchoArbol,
         alto: altoArbol,
-        navideno
+        navideno: true
     });
 
     const intervaloBase = 1.45 - dificultad * 0.4;
@@ -1196,66 +1190,98 @@ function dibujarPapaNoel() {
         contexto.scale(escala, escala);
     }
 
-    contexto.fillStyle = '#252333';
-    contexto.fillRect(15, 77, 17, 9);
-    contexto.fillRect(46, 77, 17, 9);
-    contexto.fillStyle = '#b92d3a';
-    contexto.fillRect(17, 68, 15, 13);
-    contexto.fillRect(46, 68, 15, 13);
-
-    contexto.fillStyle = '#b92d3a';
-    contexto.fillRect(10, 39, 57, 34);
-    contexto.fillRect(5, 45, 10, 22);
-    contexto.fillRect(62, 45, 10, 22);
-    contexto.fillStyle = '#f6f0dc';
-    contexto.fillRect(8, 67, 61, 7);
-    contexto.fillRect(34, 41, 7, 28);
+    contexto.fillStyle = '#a52e3b';
+    contexto.fillRect(15, 33, 47, 25);
+    contexto.fillRect(20, 29, 37, 9);
+    contexto.fillRect(9, 38, 14, 15);
+    contexto.fillRect(56, 37, 14, 14);
+    contexto.fillStyle = '#f7f0dc';
+    contexto.fillRect(8, 49, 15, 5);
+    contexto.fillRect(56, 48, 15, 5);
+    contexto.fillRect(19, 54, 39, 5);
+    contexto.fillStyle = '#c7464d';
+    contexto.fillRect(18, 35, 40, 4);
     contexto.fillStyle = '#302d33';
-    contexto.fillRect(15, 59, 49, 7);
+    contexto.fillRect(18, 47, 42, 6);
     contexto.fillStyle = '#f2cc63';
-    contexto.fillRect(35, 59, 8, 8);
-
-    if (faseSanta === 'lanzando' && Math.floor(tiempoFaseSanta * 8) % 2 === 0) {
-        contexto.fillStyle = '#b92d3a';
-        contexto.fillRect(61, 47, 17, 8);
-        contexto.fillStyle = '#e9b18b';
-        contexto.fillRect(73, 48, 9, 7);
-    }
+    contexto.fillRect(35, 46, 8, 8);
+    contexto.fillStyle = '#f7f0dc';
+    contexto.fillRect(29, 40, 4, 4);
+    contexto.fillRect(46, 40, 4, 4);
 
     contexto.fillStyle = '#efbd91';
-    contexto.fillRect(23, 16, 34, 25);
+    contexto.fillRect(23, 11, 32, 27);
+    contexto.fillStyle = '#e4a77f';
+    contexto.fillRect(19, 20, 5, 10);
+    contexto.fillRect(54, 20, 5, 10);
     contexto.fillStyle = '#f7f0dc';
-    contexto.fillRect(18, 30, 45, 18);
-    contexto.fillRect(23, 44, 35, 9);
-    contexto.fillRect(28, 51, 24, 6);
-    contexto.fillRect(31, 56, 17, 4);
+    contexto.fillRect(20, 18, 7, 18);
+    contexto.fillRect(51, 18, 7, 18);
+    contexto.fillRect(23, 27, 32, 14);
+    contexto.fillRect(27, 37, 24, 7);
+    contexto.fillRect(32, 42, 14, 4);
 
     contexto.fillStyle = '#b92d3a';
-    contexto.fillRect(17, 7, 43, 13);
-    contexto.fillRect(22, 1, 31, 9);
+    contexto.fillRect(25, 5, 29, 10);
+    contexto.fillRect(30, 0, 20, 8);
+    contexto.fillRect(49, 4, 7, 12);
     contexto.fillStyle = '#f7f0dc';
-    contexto.fillRect(15, 17, 49, 7);
-    contexto.fillRect(49, 0, 10, 9);
+    contexto.fillRect(21, 13, 39, 7);
+    contexto.fillRect(49, 0, 7, 7);
 
     contexto.fillStyle = '#352832';
     if (faseSanta === 'riendo') {
-        contexto.fillRect(30, 26, 7, 2);
-        contexto.fillRect(45, 26, 7, 2);
+        contexto.fillRect(29, 21, 8, 3);
+        contexto.fillRect(44, 21, 8, 3);
         contexto.fillStyle = '#73313b';
-        contexto.fillRect(36, 36, 12, 8);
+        contexto.fillRect(36, 31, 12, 8);
+        contexto.fillStyle = '#fff5dd';
+        contexto.fillRect(38, 31, 8, 3);
     } else if (
         faseSanta === 'enojado'
         || faseSanta === 'lanzando'
         || faseSanta === 'retirada'
     ) {
-        contexto.fillRect(29, 23, 9, 3);
-        contexto.fillRect(44, 23, 9, 3);
+        contexto.fillRect(28, 19, 10, 3);
+        contexto.fillRect(44, 19, 10, 3);
         contexto.fillStyle = '#73313b';
-        contexto.fillRect(37, 39, 11, 4);
+        contexto.fillRect(37, 34, 10, 4);
     } else {
-        contexto.fillRect(31, 25, 4, 5);
-        contexto.fillRect(46, 25, 4, 5);
-        contexto.fillRect(38, 38, 9, 3);
+        contexto.fillRect(30, 20, 5, 5);
+        contexto.fillRect(45, 20, 5, 5);
+        contexto.fillStyle = '#fff5dd';
+        contexto.fillRect(31, 20, 2, 2);
+        contexto.fillRect(46, 20, 2, 2);
+        contexto.fillStyle = '#73313b';
+        contexto.fillRect(37, 34, 10, 3);
+    }
+    contexto.fillStyle = '#e79578';
+    contexto.fillRect(37, 26, 7, 5);
+
+    contexto.fillStyle = '#762b38';
+    contexto.fillRect(-12, 54, 79, 10);
+    contexto.fillStyle = '#c7464d';
+    contexto.fillRect(-8, 52, 70, 5);
+    contexto.fillStyle = '#e5bd63';
+    contexto.fillRect(-11, 63, 78, 4);
+
+    contexto.fillStyle = '#b92d3a';
+    contexto.fillRect(23, 53, 20, 7);
+    contexto.fillRect(43, 50, 18, 7);
+    contexto.fillRect(12, 58, 15, 6);
+    contexto.fillRect(59, 54, 14, 6);
+    contexto.fillStyle = '#302d33';
+    contexto.fillRect(10, 58, 14, 7);
+    contexto.fillRect(67, 53, 13, 7);
+    contexto.fillStyle = '#e5bd63';
+    contexto.fillRect(11, 63, 13, 2);
+    contexto.fillRect(68, 58, 12, 2);
+
+    if (faseSanta === 'lanzando' && Math.floor(tiempoFaseSanta * 8) % 2 === 0) {
+        contexto.fillStyle = '#b92d3a';
+        contexto.fillRect(60, 35, 16, 7);
+        contexto.fillStyle = '#e9b18b';
+        contexto.fillRect(72, 34, 8, 7);
     }
     contexto.restore();
 
